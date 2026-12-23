@@ -30,6 +30,12 @@ const ABBREVIATIONS: [RegExp, string][] = [
   [/\bw\/(?=\s|\w)/gi, 'with '],
 ]
 
+const GERUND: Record<string, string> = {
+  making: 'Prepared', preparing: 'Prepared', doing: 'Carried out', handling: 'Handled', managing: 'Managed',
+  maintaining: 'Maintained', teaching: 'Taught', selling: 'Sold', checking: 'Checked', updating: 'Updated',
+  answering: 'Answered', entering: 'Entered',
+}
+
 const PROPER: [RegExp, string][] = [
   [/\bms[\s-]?excel\b/gi, 'MS Excel'],
   [/\bms[\s-]?word\b/gi, 'MS Word'],
@@ -81,6 +87,9 @@ export function professionalRewrite(text: string): string {
       .replace(/^i\s+(?:have\s+)?(?=(?:worked|handled|managed|prepared|maintained|created|made|did|assisted|helped|supported|sold|trained|led|handle|manage|prepare|maintain|assist|support|work)\b)/i, '')
       .replace(/^my\s+(?:work|job|duty|duties)\s+(?:is|was|were|are|included|includes)\s+(?:to\s+)?/i, 'Duties included ')
       .replace(/^did\s+/i, 'Carried out ')
+      // Rough notes often start with an -ing verb: "making daily report" reads better as "Prepared daily report".
+      .replace(/^(making|preparing|doing|handling|managing|maintaining|teaching|selling|checking|updating|answering|entering)\b/i,
+        verb => GERUND[verb.toLowerCase()])
       .replace(/\b(\d{1,2})\s*(\+)?\s*years?\s+(?:of\s+)?experience\b/i, (_, n, plus) => {
         const count = Number(n)
         const word = plus ? `More than ${NUMBER_WORDS[count]?.toLowerCase() ?? n}` : (NUMBER_WORDS[count] ?? n)

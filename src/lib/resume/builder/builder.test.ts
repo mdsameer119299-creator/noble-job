@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { changeLevel, emptyEducation, emptyExperience, emptyResume, validateResume, type ResumeData, type EducationRecord } from './model'
 import { correctText, professionalRewrite, suggestions } from './writing'
-import { chunkText, educationDetails, educationView, generateObjective, orderedEducation, splitList, summaryHeading } from './content'
+import { chunkText, educationDetails, educationView, orderedEducation, splitList, summaryHeading } from './content'
+import { generateObjective } from './summary'
 import { chooseLayout, paginate, SCALES, type Measurement } from './paginate'
 import { THEMES, contrast, customTheme, resolveTheme, type Theme } from './themes'
 import { TEMPLATES } from './templates'
@@ -71,7 +72,7 @@ test('education is ordered highest first and formatted', () => {
 })
 test('objective uses only entered facts and has no placeholders', () => {
   const bare = generateObjective(person({ education: [edu({ level: 'secondary', board: 'CBSE', year: '2025' })] }), 2026)
-  assert.equal(bare, 'Seeking an opportunity as an Office Assistant. Educational qualification: Class X (CBSE).')
+  assert.equal(bare, 'Seeking an entry-level opportunity as an Office Assistant. Completed Class X (CBSE).')
   assert.equal(generateObjective(emptyResume()), '')
   for (const word of ['undefined', 'null', '[', 'motivated', 'hardworking']) assert.ok(!bare.toLowerCase().includes(word))
 })

@@ -81,6 +81,8 @@ export interface ExperienceRecord {
   start: string
   end: string
   current: boolean
+  /** Typed length, used when dates are not known. */
+  duration: string
   responsibilities: string
   achievements: string
 }
@@ -90,6 +92,8 @@ export interface ProjectRecord { id: string; name: string; details: string }
 export interface ResumeData {
   fullName: string
   targetRole: string
+  /** Optional; mentioned in the summary only when typed. */
+  industry: string
   email: string
   phone: string
   location: string
@@ -121,14 +125,14 @@ export function emptyEducation(id = newId('edu')): EducationRecord {
   return { id, level: '', ...BLANK_EDUCATION }
 }
 export function emptyExperience(id = newId('exp')): ExperienceRecord {
-  return { id, title: '', company: '', start: '', end: '', current: false, responsibilities: '', achievements: '' }
+  return { id, title: '', company: '', start: '', end: '', current: false, duration: '', responsibilities: '', achievements: '' }
 }
 export function emptyProject(id = newId('prj')): ProjectRecord {
   return { id, name: '', details: '' }
 }
 export function emptyResume(): ResumeData {
   return {
-    fullName: '', targetRole: '', email: '', phone: '', location: '', objective: '',
+    fullName: '', targetRole: '', industry: '', email: '', phone: '', location: '', objective: '',
     education: [emptyEducation('edu-first')], experience: [], projects: [],
     skills: '', certifications: '', languages: '', awards: '', interests: '', declaration: false,
   }
@@ -153,7 +157,7 @@ export const isEducationBlank = (r: EducationRecord) =>
   !r.level && (Object.keys(BLANK_EDUCATION) as EducationKey[]).every(k => !r[k].trim())
 
 export const isExperienceBlank = (r: ExperienceRecord) =>
-  [r.title, r.company, r.start, r.end, r.responsibilities, r.achievements].every(v => !v.trim())
+  [r.title, r.company, r.start, r.end, r.duration, r.responsibilities, r.achievements].every(v => !v.trim())
 
 /** Errors keyed by field id (`fullName`, `<recordId>.board`, …). */
 export function validateResume(data: ResumeData, currentYear = new Date().getFullYear()): Record<string, string> {

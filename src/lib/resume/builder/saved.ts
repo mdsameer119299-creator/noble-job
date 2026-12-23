@@ -38,7 +38,7 @@ export function sanitizeResume(input: unknown): ResumeData | null {
   const levels = new Set<string>(EDUCATION_LEVELS.map(l => l.value))
 
   const data = emptyResume()
-  for (const key of ['fullName', 'targetRole', 'email', 'phone', 'location'] as const) data[key] = text(src[key])
+  for (const key of ['fullName', 'targetRole', 'industry', 'email', 'phone', 'location'] as const) data[key] = text(src[key])
   for (const key of ['objective', 'skills', 'certifications', 'languages', 'awards', 'interests'] as const) data[key] = text(src[key], LONG)
   data.declaration = src.declaration === true
   // Fresh ids, so loaded records never collide with ones added afterwards.
