@@ -1,176 +1,182 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
-import Link from 'next/link'
-import { RESUME_BUILD_SECTIONS } from '@/lib/resume/resumeWorkspace'
+import { useMemo, useState } from 'react'
 import { track, AcqEvent } from '@/lib/analytics/events'
 
-/**
- * Build entry flow: choose a starting method, then land in a truthful pre-engine
- * state. Two methods:
- *   • Start from scratch — no data needed.
- *   • Use my saved Noble Job details — lazily calls the EXISTING production API
- *     (GET /api/candidate/profile). 401 → offer sign-in; 200 → show which real
- *     details are available to prefill later.
- *
- * No editor is built and no incomplete resume is saved in this PR. Anonymous
- * users can explore freely; auth is requested ONLY for the saved-details path.
- */
+type ResumeData = {
+  fullName: string
+  email: string
+  phone: string
+  location: string
+  targetRole: string
+  education: string
+  institution: string
+  graduationYear: string
+  skills: string
+  experience: string
+  projects: string
+  certifications: string
+}
 
-type SavedProfile = {
-  first_name?: string | null
-  last_name?: string | null
-  city?: string | null
-  state?: string | null
-  skills?: string[] | null
-  experience_years?: number | null
+const EMPTY: ResumeData = {
+  fullName: '', email: '', phone: '', location: '', targetRole: '',
+  education: '', institution: '', graduationYear: '', skills: '',
+  experience: '', projects: '', certifications: '',
+}
+
+const inputStyle = {
+  width: '100%', boxSizing: 'border-box' as const, border: '1px solid #cbd5e1',
+  borderRadius: 9, padding: '10px 12px', background: '#fff', color: '#0d1f4e',
+  font: 'inherit', fontSize: 13.5,
+}
+const labelStyle = { display: 'block', color: '#334155', fontSize: 12.5, fontWeight: 750, marginBottom: 5 }
+const primaryBtn = {
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+  background: '#1847d4', color: '#fff', border: 'none', borderRadius: 10,
+  padding: '11px 18px', fontWeight: 800, fontSize: 13.5, cursor: 'pointer',
+} as const
+const secondaryBtn = {
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+  background: '#fff', color: '#1847d4', border: '1px solid #cbd5e1',
+  borderRadius: 10, padding: '10px 16px', fontWeight: 750, fontSize: 13.5, cursor: 'pointer',
+} as const
+
+function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+  return <label style={{ display: 'block' }}><span style={labelStyle}>{label}{required ? ' *' : ''}</span>{children}</label>
+}
+
+function makeSummary(data: ResumeData, skills: string[]) {
+  const parts = [data.targetRole && `Aspiring ${data.targetRole}`]
+  if (data.education) parts.push(`with a background in ${data.education}`)
+  if (data.institution) parts.push(`from ${data.institution}`)
+  if (skills.length) parts.push(`and skills in ${skills.join(', ')}`)
+  return parts.length ? parts.join(' ') + '.' : ''
 }
 
 export function BuildFlow() {
-  const [method, setMethod] = useState<'none' | 'scratch' | 'saved'>('none')
-  const [savedState, setSavedState] = useState<'idle' | 'busy' | 'ready' | 'signin' | 'empty' | 'error'>('idle')
-  const [profile, setProfile] = useState<SavedProfile | null>(null)
+  const [data, setData] = useState<ResumeData>(EMPTY)
+  const [showPreview, setShowPreview] = useState(false)
+  const [error, setError] = useState('')
 
-  function chooseScratch() {
-    setMethod('scratch')
-    track(AcqEvent.RESUME_BUILD_METHOD_SELECTED, { method: 'scratch' })
+  const skills = useMemo(
+    () => data.skills.split(',').map(s => s.trim()).filter(Boolean),
+    [data.skills],
+  )
+  const summary = useMemo(() => makeSummary(data, skills), [data, skills])
+
+  function update<K extends keyof ResumeData>(key: K, value: ResumeData[K]) {
+    setData(current => ({ ...current, [key]: value }))
+    if (error) setError('')
   }
 
-  async function chooseSaved() {
-    setMethod('saved')
-    setSavedState('busy')
-    // Guard against a hung request leaving a permanent "Checking…" spinner:
-    // abort after 12s so the flow falls back to the graceful error state.
-    const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), 12000)
-    try {
-      const res = await fetch('/api/candidate/profile', { headers: { Accept: 'application/json' }, signal: ctrl.signal })
-      // 401 → not signed in; all other non-OK (403/404/500/503) fall through to
-      // the graceful error state, which always offers "start from scratch".
-      if (res.status === 401) {
-        setSavedState('signin')
-        track(AcqEvent.RESUME_SIGNIN_REQUESTED, { mode: 'build', reason: 'saved-data' })
-        return
-      }
-      if (!res.ok) {
-        setSavedState('error')
-        return
-      }
-      const json = await res.json().catch(() => ({}))
-      const p = (json?.data ?? null) as SavedProfile | null
-      const hasAny = !!(p && (p.first_name || p.skills?.length || p.city || p.experience_years))
-      setProfile(p)
-      setSavedState(hasAny ? 'ready' : 'empty')
-      track(AcqEvent.RESUME_BUILD_METHOD_SELECTED, { method: 'saved' })
-    } catch {
-      // Network failure or timeout/abort → graceful error (never a dead end).
-      setSavedState('error')
-    } finally {
-      clearTimeout(timer)
+  function generate(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!data.fullName.trim() || !data.targetRole.trim() || !data.education.trim()) {
+      setError('Please enter your name, desired job role and education to create your resume.')
+      return
     }
+    track(AcqEvent.RESUME_BUILD_METHOD_SELECTED, { method: 'scratch' })
+    setShowPreview(true)
+  }
+
+  function printResume() {
+    window.print()
+  }
+
+  if (showPreview) {
+    return (
+      <div>
+        <div className="resume-editor-actions" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+          <button type="button" onClick={() => setShowPreview(false)} style={secondaryBtn}>← Edit details</button>
+          <button type="button" onClick={printResume} style={primaryBtn}>↓ Download / Save as PDF</button>
+        </div>
+        <p className="resume-editor-actions" style={{ color: '#64748b', fontSize: 12, margin: '0 0 12px' }}>
+          Choose “Save as PDF” in your browser’s print window. Your resume is created locally and is not uploaded.
+        </p>
+        <article className="noble-resume-print" aria-label="Resume preview" style={{
+          background: '#fff', color: '#172033', border: '1px solid #dbe2ea', borderRadius: 12,
+          padding: 'clamp(20px, 5vw, 42px)', boxShadow: '0 8px 30px rgba(15,23,42,.06)',
+          fontFamily: 'Arial, sans-serif', minHeight: 650,
+        }}>
+          <header style={{ borderBottom: '2px solid #1847d4', paddingBottom: 18, marginBottom: 20 }}>
+            <h2 style={{ color: '#102653', fontSize: 29, margin: '0 0 6px', letterSpacing: '.01em' }}>{data.fullName}</h2>
+            <p style={{ color: '#1847d4', fontSize: 15, fontWeight: 700, margin: '0 0 10px' }}>{data.targetRole}</p>
+            <p style={{ color: '#475569', fontSize: 11.5, lineHeight: 1.6, margin: 0 }}>
+              {[data.email, data.phone, data.location].filter(Boolean).join('  |  ')}
+            </p>
+          </header>
+
+          {summary && <section style={sectionStyle}><h3 style={sectionHeading}>PROFESSIONAL SUMMARY</h3><p style={paragraphStyle}>{summary}</p></section>}
+          <section style={sectionStyle}>
+            <h3 style={sectionHeading}>EDUCATION</h3>
+            <p style={{ ...paragraphStyle, fontWeight: 700 }}>{data.education}</p>
+            {data.institution && <p style={paragraphStyle}>{data.institution}{data.graduationYear ? ` · ${data.graduationYear}` : ''}</p>}
+          </section>
+          {skills.length > 0 && <section style={sectionStyle}><h3 style={sectionHeading}>KEY SKILLS</h3><p style={paragraphStyle}>{skills.join('  •  ')}</p></section>}
+          {data.experience.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>WORK EXPERIENCE</h3><p style={paragraphStyle}>{data.experience}</p></section>}
+          {data.projects.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>PROJECTS</h3><p style={paragraphStyle}>{data.projects}</p></section>}
+          {data.certifications.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>CERTIFICATIONS & ACHIEVEMENTS</h3><p style={paragraphStyle}>{data.certifications}</p></section>}
+          <footer style={{ borderTop: '1px solid #e2e8f0', paddingTop: 10, marginTop: 28, color: '#94a3b8', fontSize: 9 }}>
+            Prepared with Noble Job · Please review all details before applying.
+          </footer>
+        </article>
+        <style jsx global>{`
+          @media print {
+            @page { size: A4; margin: 14mm; }
+            body * { visibility: hidden !important; }
+            .noble-resume-print, .noble-resume-print * { visibility: visible !important; }
+            .noble-resume-print {
+              position: absolute !important; left: 0 !important; top: 0 !important;
+              width: 100% !important; min-height: 0 !important; padding: 0 !important;
+              border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+              color: #172033 !important; background: #fff !important;
+            }
+            .resume-editor-actions { display: none !important; }
+          }
+        `}</style>
+      </div>
+    )
   }
 
   return (
-    <div>
-      <div style={{ fontSize: 13, fontWeight: 800, color: '#374151', marginBottom: 8 }}>How would you like to start?</div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 12 }}>
-        <button
-          type="button"
-          onClick={chooseScratch}
-          aria-pressed={method === 'scratch'}
-          style={methodCard(method === 'scratch')}
-        >
-          <span style={{ fontSize: 22 }} aria-hidden>📝</span>
-          <span style={methodTitle}>Start from scratch</span>
-          <span style={methodSub}>Build a fresh resume, section by section</span>
-        </button>
-        <button
-          type="button"
-          onClick={chooseSaved}
-          aria-pressed={method === 'saved'}
-          style={methodCard(method === 'saved')}
-        >
-          <span style={{ fontSize: 22 }} aria-hidden>👤</span>
-          <span style={methodTitle}>Use my saved Noble Job details</span>
-          <span style={methodSub}>Prefill from your candidate profile</span>
-        </button>
-      </div>
-
-      {/* Saved-details states */}
-      {method === 'saved' && (
-        <div style={{ marginTop: 14 }} aria-live="polite">
-          {savedState === 'busy' && <p style={muted}>Checking your Noble Job account…</p>}
-          {savedState === 'signin' && (
-            <div style={infoBox}>
-              <p style={{ margin: '0 0 10px', color: '#374151', fontSize: 13.5 }}>
-                Sign in to your Noble Job candidate account to reuse your saved details. Nothing is drafted yet.
-              </p>
-              <Link href="/auth?role=candidate&reason=resume-build" style={primaryLink}>Sign in to continue →</Link>
-            </div>
-          )}
-          {savedState === 'empty' && (
-            <div style={infoBox}>
-              <p style={{ margin: 0, color: '#374151', fontSize: 13.5 }}>
-                You’re signed in, but your candidate profile doesn’t have saved details yet. You can start from scratch, or add details to your profile first.
-              </p>
-              <div style={{ marginTop: 10, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                <button type="button" onClick={chooseScratch} style={primaryLink}>Start from scratch →</button>
-                <Link href="/candidate/profile" style={secondaryLink}>Edit my profile</Link>
-              </div>
-            </div>
-          )}
-          {savedState === 'error' && (
-            <div role="alert" style={infoBox}>
-              <p style={{ margin: 0, color: '#be123c', fontSize: 13.5 }}>We couldn’t load your saved details right now. You can start from scratch instead.</p>
-            </div>
-          )}
-          {savedState === 'ready' && profile && (
-            <div style={{ ...infoBox, borderColor: '#bbf7d0', background: '#f0fdf4' }}>
-              <div style={{ fontWeight: 800, color: '#065f46', fontSize: 13 }}>Details we can use to get you started</div>
-              <ul style={{ margin: '8px 0 0', paddingLeft: 18, color: '#065f46', fontSize: 12.8, lineHeight: 1.7 }}>
-                {(profile.first_name || profile.last_name) && <li>Name: {[profile.first_name, profile.last_name].filter(Boolean).join(' ')}</li>}
-                {(profile.city || profile.state) && <li>Location: {[profile.city, profile.state].filter(Boolean).join(', ')}</li>}
-                {typeof profile.experience_years === 'number' && <li>Experience: {profile.experience_years} year(s)</li>}
-                {profile.skills?.length ? <li>{profile.skills.length} skill(s) on file</li> : null}
-              </ul>
-            </div>
-          )}
+    <form onSubmit={generate} noValidate>
+      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 14, padding: 18 }}>
+        <div style={{ marginBottom: 17 }}>
+          <h2 style={{ margin: '0 0 4px', color: '#0d1f4e', fontSize: 18 }}>Create your professional resume</h2>
+          <p style={{ margin: 0, color: '#64748b', fontSize: 12.5 }}>Enter the basics. Work experience is optional, so freshers can create a resume too.</p>
         </div>
-      )}
 
-      {/* Scratch confirmation */}
-      {method === 'scratch' && (
-        <div style={{ ...infoBox, marginTop: 14 }} aria-live="polite">
-          <p style={{ margin: 0, color: '#374151', fontSize: 13.5 }}>
-            Great — you’ll build your resume section by section. The guided builder opens here when the engine ships.
-          </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 13 }}>
+          <Field label="Full name" required><input style={inputStyle} value={data.fullName} onChange={e => update('fullName', e.target.value)} placeholder="Your full name" autoComplete="name" /></Field>
+          <Field label="Desired job role" required><input style={inputStyle} value={data.targetRole} onChange={e => update('targetRole', e.target.value)} placeholder="e.g. Customer Support Executive" /></Field>
+          <Field label="Email address"><input type="email" style={inputStyle} value={data.email} onChange={e => update('email', e.target.value)} placeholder="you@example.com" autoComplete="email" /></Field>
+          <Field label="Mobile number"><input type="tel" style={inputStyle} value={data.phone} onChange={e => update('phone', e.target.value)} placeholder="+91 ..." autoComplete="tel" /></Field>
+          <Field label="City / Location"><input style={inputStyle} value={data.location} onChange={e => update('location', e.target.value)} placeholder="e.g. New Delhi" autoComplete="address-level2" /></Field>
+          <Field label="Highest education" required><input style={inputStyle} value={data.education} onChange={e => update('education', e.target.value)} placeholder="e.g. B.Com, Class 12, ITI" /></Field>
+          <Field label="School / College / University"><input style={inputStyle} value={data.institution} onChange={e => update('institution', e.target.value)} placeholder="Institution name" /></Field>
+          <Field label="Passing year"><input style={inputStyle} value={data.graduationYear} onChange={e => update('graduationYear', e.target.value)} placeholder="e.g. 2024" inputMode="numeric" /></Field>
         </div>
-      )}
 
-      {/* Planned sections (display-only) */}
-      <div style={{ marginTop: 20 }}>
-        <div style={{ fontSize: 12.5, fontWeight: 800, color: '#374151', marginBottom: 8 }}>Your resume will include</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-          {RESUME_BUILD_SECTIONS.map((s, i) => (
-            <span key={s} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 999, padding: '5px 11px', fontSize: 12, color: '#475569', fontWeight: 600 }}>
-              <span style={{ color: '#94a3b8', fontFamily: 'monospace', fontSize: 11 }}>{i + 1}</span>{s}
-            </span>
-          ))}
+        <div style={{ display: 'grid', gap: 13, marginTop: 14 }}>
+          <Field label="Skills (separate with commas)"><input style={inputStyle} value={data.skills} onChange={e => update('skills', e.target.value)} placeholder="e.g. MS Excel, communication, sales, typing" /></Field>
+          <Field label="Work experience (optional)"><textarea style={{ ...inputStyle, minHeight: 82, resize: 'vertical' }} value={data.experience} onChange={e => update('experience', e.target.value)} placeholder="Role, company, dates and responsibilities — only include what is true." /></Field>
+          <Field label="Projects (optional)"><textarea style={{ ...inputStyle, minHeight: 68, resize: 'vertical' }} value={data.projects} onChange={e => update('projects', e.target.value)} placeholder="Academic, personal or professional projects." /></Field>
+          <Field label="Certifications & achievements (optional)"><textarea style={{ ...inputStyle, minHeight: 68, resize: 'vertical' }} value={data.certifications} onChange={e => update('certifications', e.target.value)} placeholder="Certificates, awards or achievements." /></Field>
+        </div>
+
+        {error && <p role="alert" style={{ color: '#be123c', fontSize: 12.5, margin: '12px 0 0' }}>{error}</p>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 17 }}>
+          <button type="submit" style={primaryBtn}>Create my resume →</button>
+          <span style={{ color: '#64748b', fontSize: 11.5 }}>Free · No account required · No upload</span>
         </div>
       </div>
-    </div>
+      <p style={{ color: '#64748b', fontSize: 11.5, lineHeight: 1.6, margin: '11px 2px 0' }}>
+        Your details stay in this browser session. Noble Job does not save or upload them through this resume maker. Review your resume for accuracy before sharing it.
+      </p>
+    </form>
   )
 }
 
-const methodCard = (active: boolean): CSSProperties => ({
-  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 3, textAlign: 'left',
-  width: '100%', cursor: 'pointer', font: 'inherit',
-  background: active ? '#eff6ff' : '#fff',
-  border: `1.5px solid ${active ? '#1847d4' : '#dbe4ff'}`, borderRadius: 12, padding: '14px 15px',
-})
-const methodTitle = { fontWeight: 800, color: '#0d1f4e', fontSize: 14 } as const
-const methodSub = { color: '#6b7280', fontSize: 12 } as const
-const muted = { color: '#6b7280', fontSize: 13 } as const
-const infoBox = { background: '#fff', border: '1px solid #e2e8f0', borderRadius: 12, padding: '13px 15px' } as const
-const primaryLink = { display: 'inline-block', background: '#1847d4', color: '#fff', border: 'none', borderRadius: 9, padding: '9px 15px', fontWeight: 800, fontSize: 13.5, textDecoration: 'none', cursor: 'pointer' } as const
-const secondaryLink = { display: 'inline-block', color: '#1847d4', fontWeight: 700, fontSize: 13.5, textDecoration: 'none', padding: '9px 4px' } as const
+const sectionStyle = { marginBottom: 19, breakInside: 'avoid' as const }
+const sectionHeading = { color: '#1847d4', fontSize: 10.5, letterSpacing: '.09em', margin: '0 0 8px', fontWeight: 800 }
+const paragraphStyle = { color: '#334155', fontSize: 12.5, lineHeight: 1.65, margin: '3px 0', whiteSpace: 'pre-line' as const }
