@@ -5,12 +5,14 @@ import { GENERAL, classifyRole, roleByKey, seniorityOf } from './roles'
 import { extrasFor } from './roleExtras'
 import { formatEntry, parseEntries, skillNames } from './entries'
 import {
-  EDUCATION_LEVELS, emptyEducation, emptyEntry, emptyExperience, emptyResume, validateResume,
+  EDUCATION_LEVELS, emptyDetail, emptyEducation, emptyEntry, emptyExperience, emptyResume, validateResume,
   type ResumeData,
 } from './model'
 import { dutySuggestions, interestSuggestions, skillSuggestions, certificationSuggestions, suggestTitles } from './generate'
 import { objectiveOptions, objectiveText, professionalOptions, professionalText, primaryKind } from './summary'
-import { groupSkills, headerPreferences, orderedEducation, experienceMeta } from './content'
+import { assistPayload } from './assist'
+import { groupSkills, headerPreferences, personalDetails, orderedEducation, experienceMeta } from './content'
+import { resumeGuide } from './guide'
 import { analyticsLevel, sanitizeResume } from './saved'
 import { clearDraft, hasContent, loadDraft, saveDraft, type DraftStorage } from './draft'
 
@@ -161,10 +163,39 @@ test('an experienced candidate gets a professional summary from their own facts'
   assert.equal(objectiveText({ ...data, objective: 'My own words.' }), 'My own words.')
 })
 
-test('job preferences print only when asked', () => {
-  const data = person({ otherRoles: ['Tutor'], employmentPreference: 'Full-Time', workPreference: 'Remote' })
-  assert.equal(headerPreferences(data), '')
-  assert.equal(headerPreferences({ ...data, showPreferences: true }), 'Also open to: Tutor  |  Full-Time  |  Remote')
+test('every job choice shows on the resume unless the candidate hides it', () => {
+  const data = person({ otherRoles: ['Tutor'], industry: 'Banking', careerLevel: 'Junior', employmentPreference: 'Full-Time', workPreference: 'Remote' })
+  assert.equal(headerPreferences(data),
+    'Also open to: Tutor  |  Industry: Banking  |  Career level: Junior  |  Full-Time  |  Remote')
+  assert.equal(headerPreferences({ ...data, showPreferences: false }), '')
+})
+test('older drafts without the setting show the choices', () => {
+  assert.equal(sanitizeResume({ fullName: 'A' })!.showPreferences, true)
+  assert.equal(sanitizeResume({ showPreferences: false })!.showPreferences, false)
+})
+test('job details show the company industry and level, without repeating the title', () => {
+  const meta = experienceMeta(job('Accountant', { industry: 'Retail', seniority: 'Junior', start: 'Jan 2024', end: 'Mar 2024' }))
+  assert.equal(meta, 'ABC Technologies  |  Industry: Retail  |  Level: Junior  |  Jan 2024 – Mar 2024')
+  assert.ok(!experienceMeta(job('Senior Accountant', { seniority: 'Senior' })).includes('Level:'))
+})
+test('the live preview says where each missing part comes from', () => {
+  const blank = resumeGuide(person({ fullName: '', targetRole: '', profile: '', education: [], skills: '', experience: [], email: '', phone: '', location: '' }))
+  assert.equal(blank.name, 'Your Name')
+  assert.equal(blank.role, 'The job you want')
+  assert.ok(blank.contact && blank.lead && blank.experience && blank.education && blank.skills)
+  assert.equal(blank.practice, undefined)
+})
+test('a fresher is never shown an empty work experience section', () => {
+  const fresher = resumeGuide(person({ profile: 'fresher', experience: [] }))
+  assert.equal(fresher.experience, undefined)
+  assert.ok(fresher.practice)
+  assert.ok(!JSON.stringify(fresher).toLowerCase().includes('work experience'))
+  assert.equal(resumeGuide(person({ profile: 'experienced', experience: [] })).experience![0], 'Work Experience')
+})
+test('guide lines disappear once the real content is there', () => {
+  const full = resumeGuide(person({ fullName: 'A', targetRole: 'Accountant', profile: 'experienced', skills: 'Tally', phone: '9876543210',
+    summary: 'S', experience: [job('Accountant')], education: [edu({ level: 'graduation', degree: 'B.Com' })] }))
+  assert.deepEqual(Object.values(full).filter(Boolean), [])
 })
 test('job details show the chosen type and department', () => {
   assert.equal(experienceMeta(job('A', { employmentType: 'Internship', department: 'Finance', start: 'Jan 2024', end: 'Mar 2024' })),
@@ -220,6 +251,56 @@ test('a blocked browser store does not break the builder', () => {
   saveDraft(blocked, person({}), 1)
   clearDraft(blocked)
   assert.equal(loadDraft(blocked), null)
+})
+
+
+// Address and other personal details: all optional, printed only when filled.
+test('no personal details are printed unless the candidate fills them in', () => {
+  assert.deepEqual(personalDetails(person({ location: 'Lucknow', profile: 'fresher' })), [])
+  assert.deepEqual(personalDetails(person({ gender: '  ', otherDetails: [{ ...emptyDetail(), label: 'Category' }] })), [])
+})
+test('personal details are labelled, ordered and only the filled ones appear', () => {
+  const data = person({ fatherName: ' Ramesh Kumar ', motherName: 'Sunita Devi', dateOfBirth: '1998-08-05', gender: 'Female',
+    maritalStatus: 'Single', nationality: 'Indian', drivingLicence: 'Two-wheeler', passport: 'Valid',
+    otherDetails: [{ ...emptyDetail(), label: 'Willing to relocate', value: 'Yes' }, { ...emptyDetail(), value: 'no label' }] })
+  assert.deepEqual(personalDetails(data), [
+    ['Father’s Name', 'Ramesh Kumar'], ['Mother’s Name', 'Sunita Devi'], ['Date of Birth', '5 August 1998'], ['Gender', 'Female'],
+    ['Marital Status', 'Single'], ['Nationality', 'Indian'], ['Driving Licence', 'Two-wheeler'], ['Passport', 'Valid'],
+    ['Willing to relocate', 'Yes'],
+  ])
+  assert.deepEqual(personalDetails(person({ gender: 'Male' })), [['Gender', 'Male']])
+})
+test('the address is written as one line with city, state and PIN code', () => {
+  const data = person({ address: '12, Station Road\nAliganj,', location: 'Lucknow', state: 'Uttar Pradesh', pincode: '226024' })
+  assert.deepEqual(personalDetails(data), [['Address', '12, Station Road, Aliganj, Lucknow, Uttar Pradesh - 226024']])
+  // A city or state already typed in the address is not repeated.
+  assert.deepEqual(personalDetails(person({ address: 'Aliganj, Lucknow', location: 'Lucknow' })), [['Address', 'Aliganj, Lucknow']])
+  assert.deepEqual(personalDetails(person({ address: 'A', permanentAddress: 'Village Rampur,\nSitapur' })),
+    [['Current Address', 'A'], ['Permanent Address', 'Village Rampur, Sitapur']])
+  assert.deepEqual(personalDetails(person({ permanentAddress: 'B' })), [['Permanent Address', 'B']])
+})
+test('a wrong date of birth or postal code is reported; blanks are fine', () => {
+  const errors = (over: Partial<ResumeData>) => validateResume(person(over), 2026)
+  assert.ok(!errors({}).dateOfBirth && !errors({}).pincode)
+  assert.ok(errors({ dateOfBirth: '2031-01-01' }).dateOfBirth)
+  assert.ok(errors({ dateOfBirth: '1899-01-01' }).dateOfBirth)
+  assert.ok(!errors({ dateOfBirth: '1998-08-05' }).dateOfBirth)
+  assert.ok(errors({ pincode: '22@' }).pincode)
+  assert.ok(!errors({ pincode: '226 024' }).pincode)
+})
+test('saving keeps personal details, within limits', () => {
+  const data = person({ address: 'x', state: 'Bihar', pincode: '800001', permanentAddress: 'y', fatherName: 'F', motherName: 'M',
+    dateOfBirth: '2000-01-02', gender: 'Male', maritalStatus: 'Married', nationality: 'Indian', drivingLicence: 'LMV', passport: 'No',
+    otherDetails: [{ ...emptyDetail(), label: 'L', value: 'V' }] })
+  const clean = sanitizeResume(data)!
+  assert.deepEqual(personalDetails(clean), personalDetails(data))
+  assert.equal(sanitizeResume({ otherDetails: Array(50).fill({ label: 'a', value: 'b' }) })!.otherDetails.length, 8)
+  assert.deepEqual(sanitizeResume({})!.otherDetails, [])
+})
+test('personal details are never sent for AI drafting', () => {
+  const sent = JSON.stringify(assistPayload(person({ targetRole: 'Clerk', address: 'SecretStreet', fatherName: 'SecretFather',
+    dateOfBirth: '1998-08-05', gender: 'SecretGender', otherDetails: [{ ...emptyDetail(), label: 'SecretLabel', value: 'SecretValue' }] })))
+  assert.ok(!/Secret|1998/.test(sent), sent)
 })
 
 console.log(`\nguided-builder tests: ${passed} passed, ${failed} failed`)

@@ -130,6 +130,13 @@ export interface EntryRecord { id: string; title: string; organisation: string; 
 
 export type Profile = '' | 'fresher' | 'experienced'
 
+/** A personal detail the candidate names themselves. */
+export interface DetailRecord { id: string; label: string; value: string }
+
+export const GENDERS = ['Male', 'Female', 'Transgender', 'Other']
+export const MARITAL_STATUSES = ['Single', 'Married', 'Divorced', 'Widowed']
+export const MAX_DETAILS = 8
+
 export interface ProjectRecord { id: string; name: string; details: string }
 
 export interface ResumeData {
@@ -140,6 +147,22 @@ export interface ResumeData {
   email: string
   phone: string
   location: string
+  /* Address and other personal details: all optional, printed only when filled. */
+  address: string
+  state: string
+  pincode: string
+  /** Only when it differs from the address above. */
+  permanentAddress: string
+  fatherName: string
+  motherName: string
+  /** yyyy-mm-dd, as given by a date box. */
+  dateOfBirth: string
+  gender: string
+  maritalStatus: string
+  nationality: string
+  drivingLicence: string
+  passport: string
+  otherDetails: DetailRecord[]
   /** "I am a fresher" or "I have work experience"; blank is inferred from the work entries. */
   profile: Profile
   careerLevel: string
@@ -200,10 +223,15 @@ export function emptyProject(id = newId('prj')): ProjectRecord {
 export function emptyEntry(id = newId('ent')): EntryRecord {
   return { id, title: '', organisation: '', period: '', details: '' }
 }
+export function emptyDetail(id = newId('det')): DetailRecord {
+  return { id, label: '', value: '' }
+}
 export function emptyResume(): ResumeData {
   return {
     fullName: '', targetRole: '', industry: '', email: '', phone: '', location: '',
-    profile: '', careerLevel: '', employmentPreference: '', workPreference: '', otherRoles: [], showPreferences: false,
+    address: '', state: '', pincode: '', permanentAddress: '', fatherName: '', motherName: '', dateOfBirth: '', gender: '',
+    maritalStatus: '', nationality: '', drivingLicence: '', passport: '', otherDetails: [],
+    profile: '', careerLevel: '', employmentPreference: '', workPreference: '', otherRoles: [], showPreferences: true,
     summary: '', objective: '',
     education: [emptyEducation('edu-first')], experience: [], projects: [], internships: [], training: [], volunteering: [],
     skills: '', groupSkills: false, certifications: '', languages: '', awards: '', interests: '',
@@ -245,6 +273,13 @@ export function validateResume(data: ResumeData, currentYear = new Date().getFul
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Check the email address, or leave it blank.'
   const phone = data.phone.trim()
   if (phone && !/^\+?[\d\s().\/,-]{6,30}$/.test(phone)) errors.phone = 'Use digits only, e.g. 98765 43210, or leave it blank.'
+
+  const born = data.dateOfBirth.trim()
+  if (born && !(/^\d{4}-\d{2}-\d{2}$/.test(born) && Number(born.slice(0, 4)) >= 1930 && Number(born.slice(0, 4)) < currentYear)) {
+    errors.dateOfBirth = 'Check the date of birth, or leave it blank.'
+  }
+  const pin = data.pincode.trim()
+  if (pin && !/^[A-Za-z0-9 -]{3,10}$/.test(pin)) errors.pincode = 'Check the PIN code, or leave it blank.'
 
   const jobs = data.experience.filter(r => !isExperienceBlank(r))
   if (data.profile === 'experienced' && !jobs.length) {

@@ -76,15 +76,72 @@ export const summaryHeading = (data: ResumeData) =>
   primaryKind(data) === 'summary' ? 'Professional Summary' : 'Career Objective'
 
 export function experienceMeta(r: ExperienceRecord): string {
-  return [t(r.company), t(r.department), t(r.employmentType), experienceDates(r)].filter(Boolean).join('  |  ')
+  const level = t(r.seniority)
+  return [
+    t(r.company),
+    t(r.industry) && `Industry: ${t(r.industry)}`,
+    t(r.department),
+    t(r.employmentType),
+    // Not repeated when the job title already says it.
+    level && !t(r.title).toLowerCase().includes(level.toLowerCase()) ? `Level: ${level}` : '',
+    experienceDates(r),
+  ].filter(Boolean).join('  |  ')
 }
 
-/** Other target roles and preferences, printed only when the candidate asks. */
+/** Other target roles and preferences, printed unless the candidate hides them. */
 export function headerPreferences(data: ResumeData): string {
   if (!data.showPreferences) return ''
   const also = data.otherRoles.map(t).filter(Boolean)
-  return [also.length ? `Also open to: ${also.join(', ')}` : '', t(data.employmentPreference), t(data.workPreference)]
-    .filter(Boolean).join('  |  ')
+  return [
+    also.length ? `Also open to: ${also.join(', ')}` : '',
+    t(data.industry) && `Industry: ${t(data.industry)}`,
+    t(data.careerLevel) && `Career level: ${t(data.careerLevel)}`,
+    t(data.employmentPreference),
+    t(data.workPreference),
+  ].filter(Boolean).join('  |  ')
+}
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** "1998-08-05" reads as "5 August 1998". Anything else is printed as typed. */
+function longDate(value: string): string {
+  const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value) ?? []
+  return MONTH_NAMES[Number(month) - 1] ? `${Number(day)} ${MONTH_NAMES[Number(month) - 1]} ${year}` : value
+}
+
+/** An address typed over several lines, as one line. */
+const oneLine = (value: string) => value.split('\n').map(line => t(line).replace(/,+$/, '')).filter(Boolean).join(', ')
+
+function fullAddress(data: ResumeData): string {
+  const typed = oneLine(data.address)
+  // The city is already in the contact line, so it alone does not make an address.
+  if (!typed && !t(data.state) && !t(data.pincode)) return ''
+  const parts = [typed]
+  for (const part of [t(data.location), t(data.state)]) {
+    if (part && !parts.join(', ').toLowerCase().includes(part.toLowerCase())) parts.push(part)
+  }
+  const line = parts.filter(Boolean).join(', ')
+  return t(data.pincode) ? [line, t(data.pincode)].filter(Boolean).join(' - ') : line
+}
+
+/** Labelled lines for the Personal Details section; only what the candidate filled in. */
+export function personalDetails(data: ResumeData): [string, string][] {
+  const address = fullAddress(data)
+  const permanent = oneLine(data.permanentAddress)
+  const rows: [string, string][] = [
+    ['Father’s Name', data.fatherName],
+    ['Mother’s Name', data.motherName],
+    ['Date of Birth', longDate(t(data.dateOfBirth))],
+    ['Gender', data.gender],
+    ['Marital Status', data.maritalStatus],
+    ['Nationality', data.nationality],
+    ['Driving Licence', data.drivingLicence],
+    ['Passport', data.passport],
+    ...data.otherDetails.filter(d => t(d.label)).map((d): [string, string] => [t(d.label), d.value]),
+    [permanent ? 'Current Address' : 'Address', address],
+    ['Permanent Address', permanent],
+  ]
+  return rows.map(([label, value]): [string, string] => [label, t(value)]).filter(([, value]) => value)
 }
 
 const SOFT = new Set(SOFT_SKILLS.map(s => s.toLowerCase()))
