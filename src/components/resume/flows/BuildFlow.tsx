@@ -46,11 +46,30 @@ function Field({ label, required, children }: { label: string; required?: boolea
 }
 
 function makeSummary(data: ResumeData, skills: string[]) {
-  const parts = [data.targetRole && `Aspiring ${data.targetRole}`]
-  if (data.education) parts.push(`with a background in ${data.education}`)
-  if (data.institution) parts.push(`from ${data.institution}`)
-  if (skills.length) parts.push(`and skills in ${skills.join(', ')}`)
-  return parts.length ? parts.join(' ') + '.' : ''
+  const role = data.targetRole.trim()
+  const education = data.education.trim()
+  const institution = data.institution.trim()
+  const experience = data.experience.trim()
+  const parts: string[] = []
+
+  if (role) {
+    parts.push(experience
+      ? `Candidate pursuing opportunities as a ${role}`
+      : `Motivated entry-level candidate seeking an opportunity as a ${role}`)
+  }
+  if (education) parts.push(`with an educational background in ${education}`)
+  if (institution) parts.push(`from ${institution}`)
+  if (skills.length) parts.push(`bringing skills in ${skills.join(', ')}`)
+  if (experience) parts.push('with practical experience detailed below')
+
+  return parts.length ? parts.join(', ') + '.' : ''
+}
+
+function contentLines(value: string) {
+  return value
+    .split(/\\n|;|•/g)
+    .map(line => line.trim().replace(/^[-*]\\s*/, ''))
+    .filter(Boolean)
 }
 
 export function BuildFlow() {
@@ -106,17 +125,17 @@ export function BuildFlow() {
             </p>
           </header>
 
-          {summary && <section style={sectionStyle}><h3 style={sectionHeading}>PROFESSIONAL SUMMARY</h3><p style={paragraphStyle}>{summary}</p></section>}
-          <section style={sectionStyle}><h3 style={sectionHeading}>CAREER OBJECTIVE</h3><p style={paragraphStyle}>Seeking an opportunity as {data.targetRole} to apply my education{skills.length ? ` and skills in ${skills.join(', ')}` : ''} while contributing to the organisation and continuing to develop professionally.</p></section>
+          {summary && <section style={sectionStyle}><h3 style={sectionHeading}>PROFESSIONAL PROFILE</h3><p style={paragraphStyle}>{summary}</p></section>}
+          {!data.experience.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>CAREER OBJECTIVE</h3><p style={paragraphStyle}>To begin my career as a {data.targetRole}, apply my academic knowledge and skills, and contribute positively while learning and growing in a professional environment.</p></section>}
           <section style={sectionStyle}>
             <h3 style={sectionHeading}>EDUCATION</h3>
             <p style={{ ...paragraphStyle, fontWeight: 700 }}>{data.education}</p>
             {data.institution && <p style={paragraphStyle}>{data.institution}{data.graduationYear ? ` · ${data.graduationYear}` : ''}</p>}
           </section>
           {skills.length > 0 && <section style={sectionStyle}><h3 style={sectionHeading}>KEY SKILLS</h3><p style={paragraphStyle}>{skills.join('  •  ')}</p></section>}
-          {data.experience.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>WORK EXPERIENCE</h3><p style={paragraphStyle}>{data.experience}</p></section>}
-          {data.projects.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>PROJECTS</h3><p style={paragraphStyle}>{data.projects}</p></section>}
-          {data.certifications.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>CERTIFICATIONS & ACHIEVEMENTS</h3><p style={paragraphStyle}>{data.certifications}</p></section>}
+          {data.experience.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>WORK EXPERIENCE</h3><ul style={{ ...paragraphStyle, paddingLeft: 18 }}>{contentLines(data.experience).map((line, index) => <li key={index} style={{ marginBottom: 4 }}>{line}</li>)}</ul></section>}
+          {data.projects.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>PROJECTS</h3><ul style={{ ...paragraphStyle, paddingLeft: 18 }}>{contentLines(data.projects).map((line, index) => <li key={index} style={{ marginBottom: 4 }}>{line}</li>)}</ul></section>}
+          {data.certifications.trim() && <section style={sectionStyle}><h3 style={sectionHeading}>CERTIFICATIONS & ACHIEVEMENTS</h3><ul style={{ ...paragraphStyle, paddingLeft: 18 }}>{contentLines(data.certifications).map((line, index) => <li key={index} style={{ marginBottom: 4 }}>{line}</li>)}</ul></section>}
           <footer style={{ borderTop: '1px solid #e2e8f0', paddingTop: 10, marginTop: 28, color: '#94a3b8', fontSize: 9 }}>
             Prepared with Noble Job · Please review all details before applying.
           </footer>
@@ -160,9 +179,9 @@ export function BuildFlow() {
 
         <div style={{ display: 'grid', gap: 13, marginTop: 14 }}>
           <Field label="Skills (separate with commas)"><input style={inputStyle} value={data.skills} onChange={e => update('skills', e.target.value)} placeholder="e.g. MS Excel, communication, sales, typing" /></Field>
-          <Field label="Work experience (optional)"><textarea style={{ ...inputStyle, minHeight: 82, resize: 'vertical' }} value={data.experience} onChange={e => update('experience', e.target.value)} placeholder="Role, company, dates and responsibilities — only include what is true." /></Field>
-          <Field label="Projects (optional)"><textarea style={{ ...inputStyle, minHeight: 68, resize: 'vertical' }} value={data.projects} onChange={e => update('projects', e.target.value)} placeholder="Academic, personal or professional projects." /></Field>
-          <Field label="Certifications & achievements (optional)"><textarea style={{ ...inputStyle, minHeight: 68, resize: 'vertical' }} value={data.certifications} onChange={e => update('certifications', e.target.value)} placeholder="Certificates, awards or achievements." /></Field>
+          <Field label="Work experience (optional)"><textarea style={{ ...inputStyle, minHeight: 82, resize: 'vertical' }} value={data.experience} onChange={e => update('experience', e.target.value)} placeholder={"One item per line: Job title — Company — Dates; key responsibility or achievement."} /></Field>
+          <Field label="Projects (optional)"><textarea style={{ ...inputStyle, minHeight: 68, resize: 'vertical' }} value={data.projects} onChange={e => update('projects', e.target.value)} placeholder={"One project per line: Project name — what you built or achieved."} /></Field>
+          <Field label="Certifications & achievements (optional)"><textarea style={{ ...inputStyle, minHeight: 68, resize: 'vertical' }} value={data.certifications} onChange={e => update('certifications', e.target.value)} placeholder={"One item per line: Certificate, issuing organisation or achievement."} /></Field>
         </div>
 
         {error && <p role="alert" style={{ color: '#be123c', fontSize: 12.5, margin: '12px 0 0' }}>{error}</p>}
