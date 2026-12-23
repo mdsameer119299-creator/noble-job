@@ -15,7 +15,7 @@ export function ResumeBuilderPromo() {
             <span className="mb-2 inline-flex rounded-full bg-emerald-300/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-emerald-200">
               Free career tool
             </span>
-            <h2 id="resume-builder-promo-title" className="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+            <h2 id="resume-builder-promo-title" className="!text-white text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
               Build Your Professional Resume — Free
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">
