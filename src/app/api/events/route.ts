@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { isSupabaseConfigured } from "@/lib/supabase/config"
+import { isSupabaseAdminConfigured, isSupabaseConfigured } from "@/lib/supabase/config"
+import { supabaseAdmin } from "@/lib/supabase/admin"
+import { analyticsEnvironment, BUILDER_PREFIX, parseBuilderEvent } from "@/lib/resume/analytics/schema"
+import { isSameOrigin, clientIp } from "@/lib/utils/requestGuards"
+import { rateLimit } from "@/lib/utils/rateLimit"
+import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Json } from "@/types/supabase"
 
 export const runtime = "nodejs"
@@ -12,6 +17,9 @@ export const runtime = "nodejs"
  * persists to `analytics_events` when that table exists; if the table is absent
  * (migration not yet applied) or the DB is unreachable, it silently no-ops with
  * a 200 so tracking can never break a user flow or a deploy.
+ *
+ * Resume-builder events (`resume_builder_*`) take a stricter path: validated against an enumerated schema, rate
+ * limited, stored without any account id, and written by the server only. See docs/RESUME_BUILDER_ANALYTICS.md.
  */
 
 const ALLOWED = new Set([
@@ -51,6 +59,7 @@ export async function POST(req: NextRequest) {
   }
 
   const event = typeof body.event === "string" ? body.event : ""
+  if (event.startsWith(BUILDER_PREFIX)) return recordBuilderEvent(req, body)
   if (!ALLOWED.has(event)) return NextResponse.json({ ok: true }) // ignore unknown/noise
 
   if (!isSupabaseConfigured()) return NextResponse.json({ ok: true })
@@ -70,4 +79,29 @@ export async function POST(req: NextRequest) {
     /* table missing / DB down → silently drop */
   }
   return NextResponse.json({ ok: true })
+}
+
+async function recordBuilderEvent(req: NextRequest, body: object) {
+  const ignored = NextResponse.json({ ok: true })
+  if (!isSameOrigin(req) || !isSupabaseAdminConfigured()) return ignored
+  if (Number(req.headers.get("content-length") || 0) > 2048) return ignored
+  // Generous because Indian mobile networks put many people behind one address.
+  if (!rateLimit(`rb-events:${clientIp(req)}`, 300, 60_000).success) {
+    return NextResponse.json({ ok: false }, { status: 429 })
+  }
+  const row = parseBuilderEvent(body, {
+    userAgent: req.headers.get("user-agent") ?? "",
+    headers: req.headers,
+    environment: analyticsEnvironment(),
+  })
+  if (!row) return ignored
+  try {
+    // A repeat of the same dedupe key is skipped by the database, so counts cannot be inflated by reloads or clicks.
+    await (supabaseAdmin as unknown as SupabaseClient)
+      .from("analytics_events")
+      .upsert(row, { onConflict: "dedupe_key", ignoreDuplicates: true })
+  } catch {
+    /* table not migrated / DB down → silently drop */
+  }
+  return ignored
 }
