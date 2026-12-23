@@ -61,7 +61,7 @@ export const RESUME_WORKSPACE_MODES: Readonly<Record<ResumeWorkspaceModeKey, Res
     key: "build",
     path: "/resume/build",
     emoji: "🧱",
-    eyebrow: "Noble Resume AI",
+    eyebrow: "Noble Job Resume Builder",
     title: "Build a Professional Resume",
     tagline: "Create a professional resume from your basic details — free, with no sign-up.",
     explanation:

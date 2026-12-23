@@ -47,7 +47,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
         </header>
 
         {/* Step indicator */}
-        <StepIndicator steps={cfg.steps} current={0} />
+        <StepIndicator steps={cfg.steps} current={0} showUpcoming={cfg.key !== 'build'} />
 
         {/* Explanation */}
         <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.7, margin: '18px 0 14px' }}>{cfg.explanation}</p>
@@ -66,9 +66,14 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
         </section>
 
         {/* Honest pre-engine boundary */}
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 22, padding: '13px 15px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12 }}>
-          <span aria-hidden style={{ fontSize: 15 }}>🚧</span>
-          <p style={{ margin: 0, color: '#92400e', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
+        <div style={{
+          display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 22, padding: '13px 15px',
+          background: cfg.key === 'build' ? '#eff6ff' : '#fffbeb',
+          border: `1px solid ${cfg.key === 'build' ? '#bfdbfe' : '#fde68a'}`,
+          borderRadius: 12,
+        }}>
+          <span aria-hidden style={{ fontSize: 15 }}>{cfg.key === 'build' ? '🔒' : '🚧'}</span>
+          <p style={{ margin: 0, color: cfg.key === 'build' ? '#1e40af' : '#92400e', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
         </div>
 
         {/* Consistent secondary nav — never a dead end */}
@@ -83,7 +88,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
 
 /** Horizontal step indicator. `current` is the 0-based active step; later steps
  *  render muted with a "soon" marker (the engine is not live yet). */
-function StepIndicator({ steps, current }: { steps: readonly string[]; current: number }) {
+function StepIndicator({ steps, current, showUpcoming = true }: { steps: readonly string[]; current: number; showUpcoming?: boolean }) {
   return (
     <ol
       aria-label="Progress"
@@ -117,7 +122,7 @@ function StepIndicator({ steps, current }: { steps: readonly string[]; current: 
               {done ? '✓' : i + 1}
             </span>
             <span>{label}</span>
-            {i > current && <span style={{ fontSize: 10, fontWeight: 700, color: '#cbd5e1' }} aria-label="upcoming">soon</span>}
+            {showUpcoming && i > current && <span style={{ fontSize: 10, fontWeight: 700, color: '#cbd5e1' }} aria-label="upcoming">soon</span>}
           </li>
         )
       })}
