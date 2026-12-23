@@ -58,6 +58,9 @@ jobs:
       - name: Resume-builder tests
         run: npm run test:resume-builder
 
+      - name: Resume-analytics tests
+        run: npm run test:resume-analytics
+
       - name: Admin validation tests
         run: npm run test:admin
 
