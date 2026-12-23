@@ -37,6 +37,10 @@ After the alignment above, the only local migration the live history lacks is
 `20261026000001_govt_jobs_verification_integrity.sql`. It is newer than every live version, replaces two trigger functions and
 three column comments, and is NOT applied. Apply it only with explicit approval.
 
+Added 2026-12-23: `20261223000001_resume_builder_analytics.sql` is also pending and NOT applied. It does not depend on
+20261026000001. `supabase db push` would apply BOTH pending files, so decide on each before pushing. See
+`docs/RESUME_BUILDER_ANALYTICS.md`.
+
 ## 4. Separately tracked issue — `synthetic_jobs_visible` is missing
 
 `20260929000003_disable_public_synthetic_inventory` is recorded as applied, but the `admin_settings` row it writes

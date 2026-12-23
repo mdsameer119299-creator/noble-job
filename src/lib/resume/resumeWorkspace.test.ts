@@ -14,6 +14,7 @@ import {
   JOB_DESCRIPTION_MAX_CHARS,
   getResumeWorkspaceMode,
   validateJobDescription,
+  isResumeDockHidden,
 } from "./resumeWorkspace"
 import { AcqEvent } from "../analytics/events"
 
@@ -53,7 +54,7 @@ test("every mode has non-empty title, tagline, explanation, steps, truthfulness,
       assert.ok(m[field].trim().length > 0, `${key}.${field}`)
     }
     assert.ok(m.steps.length >= 3, `${key}.steps`)
-    assert.equal(m.eyebrow, "Noble Resume AI")
+    assert.equal(m.eyebrow, key === "build" ? "Noble Job Professional Resume Builder" : "Noble Resume AI")
   }
 })
 
@@ -61,6 +62,25 @@ test("Build planned sections are the seven expected sections", () => {
   assert.deepEqual([...RESUME_BUILD_SECTIONS], [
     "Personal Details", "Experience", "Education", "Skills", "Projects", "Achievements", "Certifications",
   ])
+})
+
+test("Build mode is not branded or described as AI", () => {
+  const m = RESUME_WORKSPACE_MODES.build
+  const copy = [m.eyebrow, m.title, m.tagline, m.explanation, m.truthfulness, m.futureNote, ...m.steps].join(" ")
+  assert.doesNotMatch(copy, /\bAI\b/)
+  assert.match(m.futureNote, /locally in your browser/)
+  assert.doesNotMatch(read(join("src", "app", "resume", "build", "page.tsx")), /Noble Resume AI/)
+})
+
+test("floating upload button is hidden on the builder page only", () => {
+  assert.equal(isResumeDockHidden("/resume/build"), true)
+  for (const path of ["/", "/jobs/private", "/jobs/government", "/resume/improve", "/resume/tailor", "/resume/build-tips", "/contact"]) {
+    assert.equal(isResumeDockHidden(path), false, path)
+  }
+  for (const path of ["/candidate", "/employer/jobs/new", "/admin", "/auth"]) {
+    assert.equal(isResumeDockHidden(path), true, path)
+  }
+  assert.match(read(join("src", "components", "candidate", "ResumeCtaDock.tsx")), /isResumeDockHidden\(pathname\)/)
 })
 
 // ── Job-description validation ────────────────────────────────────────────

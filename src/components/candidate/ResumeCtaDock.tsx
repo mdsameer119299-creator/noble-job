@@ -4,19 +4,17 @@ import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { ResumeUploadWidget } from './ResumeUploadWidget'
 import { track, AcqEvent } from '@/lib/analytics/events'
+import { isResumeDockHidden } from '@/lib/resume/resumeWorkspace'
 
 /**
  * Universal, sticky resume-upload call-to-action mounted site-wide. Shows a
  * floating button (desktop: bottom-right pill; mobile: bottom bar) on PUBLIC
  * pages only — hidden on authenticated dashboards and auth screens where it
- * would be noise. Opening it reveals the parse-first ResumeUploadWidget.
+ * would be noise, and on the resume builder where it would cover the tool. Opening it reveals the parse-first ResumeUploadWidget.
  *
  * Purely additive and client-only: it renders nothing on the server, does not
  * alter page content or links, and cannot affect SEO/indexing.
  */
-
-// Routes where the acquisition dock should NOT appear.
-const HIDDEN_PREFIXES = ['/candidate', '/employer', '/admin', '/auth']
 
 export function ResumeCtaDock() {
   const pathname = usePathname() || '/'
@@ -30,8 +28,7 @@ export function ResumeCtaDock() {
     } catch { /* ignore */ }
   }, [])
 
-  const hidden = HIDDEN_PREFIXES.some(p => pathname === p || pathname.startsWith(p + '/'))
-  if (hidden) return null
+  if (isResumeDockHidden(pathname)) return null
 
   function openWidget() {
     setOpen(true)

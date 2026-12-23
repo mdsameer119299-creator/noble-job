@@ -1,6 +1,7 @@
 {
   "crons": [
     { "path": "/api/cron/govt-jobs", "schedule": "0 1 * * *" },
-    { "path": "/api/cron/himalayas", "schedule": "0 3 * * *" }
+    { "path": "/api/cron/himalayas", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/resume-retention", "schedule": "17 21 * * *" }
   ]
 }

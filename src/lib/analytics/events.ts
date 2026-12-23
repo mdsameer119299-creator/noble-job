@@ -32,7 +32,7 @@ type Props = Record<string, string | number | boolean | null | undefined>
 const SID_KEY = "nj_sid"
 
 /** Stable anonymous session id (localStorage). Empty string on the server. */
-function sessionId(): string {
+export function getSessionId(): string {
   if (typeof window === "undefined") return ""
   try {
     let sid = window.localStorage.getItem(SID_KEY)
@@ -58,7 +58,7 @@ export function track(event: AcqEventName, props: Props = {}): void {
     event,
     props,
     path: window.location?.pathname || "",
-    sid: sessionId(),
+    sid: getSessionId(),
     ts: Date.now(),
   }
 
@@ -71,7 +71,12 @@ export function track(event: AcqEventName, props: Props = {}): void {
     /* ignore */
   }
 
-  // 2) First-party sink. sendBeacon survives page unload; fall back to fetch.
+  // 2) First-party sink.
+  sendEvent(payload)
+}
+
+/** POST to the first-party sink. sendBeacon survives page unload; fall back to fetch. Never throws. */
+export function sendEvent(payload: object): void {
   try {
     const body = JSON.stringify(payload)
     if (navigator.sendBeacon) {

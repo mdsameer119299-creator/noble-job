@@ -11,6 +11,7 @@ const NAV=[
   {href:'/admin/employers',label:'Employers',icon:'🏢'},
   {href:'/admin/candidates',label:'Candidates',icon:'👥'},
   {href:'/admin/resume-bank',label:'Resume Bank',icon:'📄'},
+  {href:'/admin/resume-analytics',label:'Resume Analytics',icon:'📈'},
   {href:'/admin/applications',label:'Applications',icon:'📋'},
   {href:'/admin/messages',label:'Messages',icon:'📬'},
   {href:'/admin/reports',label:'Job Reports',icon:'🚩'},

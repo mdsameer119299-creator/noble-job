@@ -1,0 +1,167 @@
+/* A4 resume pages. Screen preview and print use the same page boxes. */
+.rb-page {
+  --rb-scale: 1;
+  --rb-air: 0;
+  --rb-gap: 0px;
+  --rb-dark: #13294b;
+  --rb-accent: #1f4e8c;
+  --rb-ondark: #7fd4d0;
+  --rb-tint: #eef3fa;
+  position: relative;
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+  color: #1f2937;
+  font-family: 'Source Sans 3', 'Segoe UI', Arial, sans-serif;
+  font-size: calc(10.8pt * var(--rb-scale));
+  line-height: 1.42;
+  text-align: left;
+}
+.rb-page p, .rb-page h1, .rb-page h3 { margin: 0; font-family: inherit; letter-spacing: normal; }
+.rb-page h1, .rb-page h3 { color: inherit; }
+.rb-columns { display: flex; flex: 1; min-height: 0; }
+.rb-main, .rb-side {
+  box-sizing: border-box; min-width: 0; padding: 14mm 0; display: flex; flex-direction: column; overflow-wrap: anywhere;
+}
+.rb-main { flex: 1; }
+.rb-side { flex: none; }
+.rb-main > *, .rb-side > * { flex: none; }
+.rb-main > .rb-pin { margin-top: auto; }
+
+/* Spacing is padding (not margin) so measured heights include it. */
+.rb-block { display: flow-root; padding-bottom: calc(3.6mm * var(--rb-scale) + var(--rb-gap)); }
+.rb-part { display: flow-root; padding-bottom: 1mm; }
+.rb-header { display: flow-root; }
+
+.rb-name { font-size: 2.35em; line-height: 1.12; font-weight: 700; }
+.rb-role { font-size: 1.22em; font-weight: 600; padding-top: 1.2mm; color: var(--rb-accent); }
+
+.rb-page .rb-h {
+  font-size: 1.08em; font-weight: 700; line-height: 1.25; color: var(--rb-accent);
+  padding-bottom: 1.2mm; margin-bottom: 2.4mm;
+}
+.rb-title { font-weight: 700; color: #111827; }
+.rb-meta { color: #4b5563; }
+.rb-sub { font-weight: 700; padding-top: 1mm; }
+.rb-p { white-space: pre-line; }
+.rb-li { position: relative; padding-left: 1.1em; }
+.rb-li::before { content: '•'; position: absolute; left: 0.1em; color: var(--rb-accent); }
+.rb-li.rb-cont::before { content: none; }
+.rb-detail { display: grid; grid-template-columns: 36% 1fr; gap: 3mm; padding: 1.3mm 0; border-bottom: 1px solid #e5e7eb; }
+.rb-k { color: #4b5563; font-weight: 600; }
+.rb-contact-line { display: flex; gap: 2mm; align-items: flex-start; padding-bottom: 1.2mm; }
+.rb-contact-line svg { flex: none; margin-top: 0.22em; }
+.rb-chips { display: flex; flex-wrap: wrap; gap: 1.6mm; padding-bottom: 1.6mm; }
+.rb-chip { border: 1px solid var(--rb-accent); border-radius: 3px; padding: 0.3mm 2.2mm; background: #fff; }
+.rb-sign { display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm; padding-top: 7mm; }
+.rb-sign > div:first-child p { padding-top: 2mm; }
+.rb-signature { min-width: 48mm; border-top: 1px solid #6b7280; padding-top: 1.2mm; text-align: center; }
+
+.rb-photo { box-sizing: border-box; overflow: hidden; width: 38mm; height: 38mm; margin: 0 auto; flex: none; border: 1mm solid var(--rb-ondark); background: #fff; }
+.rb-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.rb-photo-circle { border-radius: 50%; }
+.rb-photo-square { border-radius: 2mm; }
+
+/* ── Premium Executive: dark sidebar, serif headings ─────────────── */
+.rb-executive .rb-side { order: -1; width: 66mm; background: var(--rb-dark); color: #fff; padding-left: 8mm; padding-right: 7mm; }
+.rb-executive .rb-main { padding-left: 10mm; padding-right: 12mm; }
+.rb-executive .rb-header { padding-bottom: calc(6mm * var(--rb-scale) + var(--rb-gap)); }
+.rb-page.rb-executive .rb-name, .rb-page.rb-executive .rb-h { font-family: 'Source Serif 4', Georgia, serif; }
+.rb-executive .rb-name { color: var(--rb-dark); font-size: 2.6em; }
+.rb-executive .rb-role { border-bottom: 1mm solid var(--rb-accent); padding-bottom: 3mm; }
+.rb-page.rb-executive .rb-h { font-size: 1.18em; border-bottom: 1px solid #cbd5e1; }
+.rb-page.rb-executive .rb-side .rb-h { color: var(--rb-ondark); border-color: var(--rb-ondark); }
+.rb-executive .rb-side .rb-li::before, .rb-executive .rb-side .rb-contact-line svg { color: var(--rb-ondark); }
+
+/* ── Modern Professional: identity in sidebar, icons and timeline ── */
+.rb-modern .rb-side { order: -1; width: 70mm; background: var(--rb-dark); color: #fff; padding-left: 8mm; padding-right: 8mm; }
+.rb-modern .rb-main { padding-left: 9mm; padding-right: 11mm; }
+.rb-modern .rb-header { text-align: center; padding-top: 5mm; }
+.rb-modern .rb-name { font-size: 2.05em; }
+.rb-modern .rb-role { color: var(--rb-ondark); }
+.rb-page.rb-modern .rb-h { display: flex; align-items: center; gap: 2.6mm; color: var(--rb-dark); }
+.rb-modern .rb-h::after { content: ''; flex: 1; border-top: 1.5px solid var(--rb-accent); }
+.rb-modern .rb-ico {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 7.4mm; height: 7.4mm; border-radius: 50%; background: var(--rb-accent); color: #fff;
+}
+.rb-page.rb-modern .rb-side .rb-h { color: var(--rb-ondark); }
+.rb-modern .rb-side .rb-h::after { border-color: var(--rb-ondark); opacity: 0.5; }
+.rb-modern .rb-side .rb-ico { background: var(--rb-ondark); color: var(--rb-dark); }
+.rb-modern .rb-side .rb-li::before, .rb-modern .rb-side .rb-contact-line svg { color: var(--rb-ondark); }
+.rb-modern .rb-tl { position: relative; margin-left: 3.5mm; padding-left: 6.5mm; border-left: 1.5px solid var(--rb-accent); }
+.rb-modern .rb-tl::before {
+  content: ''; position: absolute; left: -2.1mm; top: 0.4em; width: 3mm; height: 3mm;
+  box-sizing: border-box; border: 0.7mm solid var(--rb-accent); border-radius: 50%; background: #fff;
+}
+.rb-modern .rb-more .rb-tl::before { content: none; }
+
+/* ── Corporate ATS: single column, plain text order ──────────────── */
+.rb-corporate .rb-main { padding-left: 17mm; padding-right: 17mm; }
+.rb-corporate .rb-header { text-align: center; border-bottom: 2.5px solid var(--rb-accent); padding-bottom: 4mm; margin-bottom: calc(5mm * var(--rb-scale)); }
+.rb-corporate .rb-name { color: var(--rb-dark); }
+.rb-corporate .rb-contact { color: #374151; padding-top: 1.8mm; white-space: pre-wrap; }
+.rb-page.rb-corporate .rb-h { text-transform: uppercase; font-size: 1em; border-bottom: 1px solid var(--rb-accent); }
+.rb-corporate .rb-li::before { color: #374151; }
+
+/* ── Creative Professional: header band, tinted side column ──────── */
+.rb-creative .rb-band {
+  display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8mm;
+  padding: 11mm 12mm 9mm; background: var(--rb-dark); color: #fff; border-bottom: 3mm solid var(--rb-accent);
+  overflow-wrap: anywhere;
+}
+.rb-creative .rb-band .rb-header { min-width: 0; }
+.rb-creative .rb-band .rb-photo { margin: 0; width: 34mm; height: 34mm; }
+.rb-page.rb-creative .rb-name { font-family: 'Montserrat', 'Segoe UI', sans-serif; font-size: 2.45em; }
+.rb-creative .rb-role { color: var(--rb-ondark); }
+.rb-creative.rb-banded .rb-main, .rb-creative.rb-banded .rb-side { padding-top: 8mm; }
+.rb-creative .rb-main { padding-left: 12mm; padding-right: 8mm; }
+.rb-creative .rb-side { width: 66mm; background: var(--rb-tint); padding-left: 6mm; padding-right: 8mm; }
+.rb-page.rb-creative .rb-h {
+  display: flex; align-items: center; gap: 2mm; width: fit-content; max-width: 100%; box-sizing: border-box;
+  font-family: 'Montserrat', 'Segoe UI', sans-serif; font-weight: 600; font-size: 0.98em;
+  color: #fff; background: var(--rb-accent); border-radius: 0 3mm 3mm 0; padding: 1.2mm 4mm 1.2mm 2.5mm;
+}
+.rb-creative .rb-ico { display: inline-flex; flex: none; }
+.rb-creative .rb-side .rb-contact-line svg { color: var(--rb-accent); }
+
+/* ── Roomier layout for short resumes ────────────────────────────── */
+/* --rb-air (0 to 1) opens up spacing further when there is very little text. */
+.rb-roomy { line-height: calc(1.55 + var(--rb-air) * 0.2); }
+.rb-roomy .rb-name { font-size: 2.9em; }
+.rb-roomy.rb-modern .rb-name { font-size: 2.35em; }
+.rb-roomy .rb-role { font-size: 1.35em; padding-top: 2.5mm; }
+.rb-page.rb-roomy .rb-h { margin-bottom: calc(4mm + var(--rb-air) * 3mm); }
+.rb-roomy .rb-title { font-size: 1.12em; padding-bottom: calc(1mm + var(--rb-air) * 2mm); }
+.rb-roomy .rb-detail { padding: calc(2.2mm + var(--rb-air) * 2.6mm) 0; }
+.rb-roomy .rb-main .rb-p { font-size: 1.05em; }
+.rb-roomy .rb-contact-line { padding-bottom: calc(2.6mm + var(--rb-air) * 2mm); }
+.rb-roomy .rb-photo { width: 44mm; height: 44mm; }
+.rb-roomy .rb-main .rb-chip { padding: 1.2mm 3.4mm; }
+.rb-roomy .rb-main .rb-chips { gap: 2.4mm; }
+.rb-roomy.rb-executive .rb-main .rb-header { padding-top: calc(var(--rb-air) * 8mm); }
+.rb-roomy.rb-corporate .rb-header { padding-top: calc(3mm + var(--rb-air) * 10mm); padding-bottom: calc(7mm + var(--rb-air) * 5mm); }
+.rb-roomy.rb-creative .rb-band { padding-top: calc(17mm + var(--rb-air) * 6mm); padding-bottom: calc(14mm + var(--rb-air) * 5mm); }
+.rb-roomy.rb-creative .rb-band .rb-photo { width: 40mm; height: 40mm; }
+
+.rb-measure { position: absolute; left: -10000px; top: 0; visibility: hidden; pointer-events: none; }
+.rb-measure .rb-page { height: auto; overflow: visible; }
+.rb-measure .rb-columns { align-items: flex-start; }
+
+.rb-screen { width: 210mm; }
+.rb-screen .rb-page { box-shadow: 0 8px 30px rgba(15, 23, 42, 0.16); margin-bottom: 14px; }
+.rb-print-root { display: none; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body:has(> .rb-print-root) { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; }
+  body:has(> .rb-print-root) > *:not(.rb-print-root) { display: none !important; }
+  .rb-print-root { display: block; }
+  .rb-print-root, .rb-print-root * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .rb-print-root .rb-page { height: 297mm; break-after: page; break-inside: avoid; }
+  .rb-print-root .rb-page:last-child { break-after: auto; }
+}

@@ -109,7 +109,7 @@ test("the layout rule is documented where people will look (supabase/rollbacks/R
  */
 import { createHash } from "node:crypto"
 const REHEARSAL = join(process.cwd(), "supabase", "rehearsal")
-const PENDING_INTENDED = ["20261026000001"]
+const PENDING_INTENDED = ["20261026000001", "20261223000001"]
 const liveInventory = (JSON.parse(readFileSync(join(REHEARSAL, "live-history-inventory.json"), "utf8")) as { rows: { version: string; name: string }[] }).rows
 const localForward = list(MIGRATIONS).map(e => { const m = CLI_MIGRATION_FILE.exec(e.name)!; return { version: m[1], name: m[2] } })
 

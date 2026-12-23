@@ -1,9 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ShieldCheck } from 'lucide-react'
 import { getResumeWorkspaceMode, type ResumeWorkspaceModeKey } from '@/lib/resume/resumeWorkspace'
 import { track, AcqEvent } from '@/lib/analytics/events'
+import { analyticsOptedOut, setAnalyticsOptOut } from '@/lib/resume/analytics/client'
 import { ImproveFlow } from './flows/ImproveFlow'
 import { BuildFlow } from './flows/BuildFlow'
 import { TailorFlow } from './flows/TailorFlow'
@@ -20,6 +22,8 @@ import { TailorFlow } from './flows/TailorFlow'
  */
 export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey }) {
   const cfg = getResumeWorkspaceMode(mode)
+  const [preview, setPreview] = useState(false)
+  const onPreviewChange = useCallback((value: boolean) => setPreview(value), [])
   useEffect(() => {
     if (cfg) track(AcqEvent.RESUME_WORKSPACE_VIEWED, { mode })
   }, [mode, cfg])
@@ -28,7 +32,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
 
   return (
     <div style={{ background: '#f8faff', minHeight: '100vh' }}>
-      <div className="wrap" style={{ maxWidth: 780, margin: '0 auto', paddingTop: 24, paddingBottom: 64 }}>
+      <div className="wrap" style={{ maxWidth: preview ? 1180 : 780, margin: '0 auto', paddingTop: 24, paddingBottom: 64 }}>
         {/* Back navigation */}
         <nav aria-label="Breadcrumb" style={{ marginBottom: 18 }}>
           <Link href="/" style={backLink} aria-label="Back to Noble Job home">← Noble Job</Link>
@@ -47,7 +51,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
         </header>
 
         {/* Step indicator */}
-        <StepIndicator steps={cfg.steps} current={0} />
+        <StepIndicator steps={cfg.steps} current={preview ? 1 : 0} live={mode === 'build'} />
 
         {/* Explanation */}
         <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.7, margin: '18px 0 14px' }}>{cfg.explanation}</p>
@@ -61,15 +65,26 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
         {/* Entry-flow slot */}
         <section aria-label={`${cfg.title} — get started`}>
           {cfg.entryFlow === 'improve' && <ImproveFlow />}
-          {cfg.entryFlow === 'build' && <BuildFlow />}
+          {cfg.entryFlow === 'build' && <BuildFlow onPreviewChange={onPreviewChange} />}
           {cfg.entryFlow === 'tailor' && <TailorFlow />}
         </section>
 
-        {/* Honest pre-engine boundary */}
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 22, padding: '13px 15px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12 }}>
-          <span aria-hidden style={{ fontSize: 15 }}>🚧</span>
-          <p style={{ margin: 0, color: '#92400e', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
-        </div>
+        {mode === 'build' ? (
+          // The builder is live, so this is a privacy statement rather than a "coming soon" notice.
+          <div role="note" style={{ ...notice, background: '#f0f5ff', border: '1px solid #dbe4ff' }}>
+            <ShieldCheck size={18} color="#1847d4" aria-hidden style={{ flex: 'none' }} />
+            <div>
+              <p style={{ margin: 0, color: '#1e3a5f', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
+              <StatsChoice />
+            </div>
+          </div>
+        ) : (
+          /* Honest pre-engine boundary */
+          <div style={{ ...notice, background: '#fffbeb', border: '1px solid #fde68a' }}>
+            <span aria-hidden style={{ fontSize: 15 }}>🚧</span>
+            <p style={{ margin: 0, color: '#92400e', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
+          </div>
+        )}
 
         {/* Consistent secondary nav — never a dead end */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24 }}>
@@ -81,9 +96,24 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
   )
 }
 
+/** Privacy link and the off switch for anonymous builder statistics. */
+function StatsChoice() {
+  const [off, setOff] = useState(false)
+  useEffect(() => { setOff(analyticsOptedOut()) }, [])
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: 8, fontSize: 12.5 }}>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#334155' }}>
+        <input type="checkbox" checked={off} onChange={e => { setAnalyticsOptOut(e.target.checked); setOff(e.target.checked) }} />
+        Don’t record my usage statistics
+      </label>
+      <Link href="/privacy-policy" style={{ color: '#1847d4', fontWeight: 700 }}>Privacy Policy</Link>
+    </div>
+  )
+}
+
 /** Horizontal step indicator. `current` is the 0-based active step; later steps
  *  render muted with a "soon" marker (the engine is not live yet). */
-function StepIndicator({ steps, current }: { steps: readonly string[]; current: number }) {
+function StepIndicator({ steps, current, live }: { steps: readonly string[]; current: number; live: boolean }) {
   return (
     <ol
       aria-label="Progress"
@@ -117,7 +147,7 @@ function StepIndicator({ steps, current }: { steps: readonly string[]; current: 
               {done ? '✓' : i + 1}
             </span>
             <span>{label}</span>
-            {i > current && <span style={{ fontSize: 10, fontWeight: 700, color: '#cbd5e1' }} aria-label="upcoming">soon</span>}
+            {!live && i > current && <span style={{ fontSize: 10, fontWeight: 700, color: '#cbd5e1' }} aria-label="upcoming">soon</span>}
           </li>
         )
       })}
@@ -125,5 +155,6 @@ function StepIndicator({ steps, current }: { steps: readonly string[]; current: 
   )
 }
 
+const notice = { display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 22, padding: '13px 15px', borderRadius: 12 } as const
 const backLink = { color: '#1847d4', fontWeight: 700, fontSize: 13.5, textDecoration: 'none' } as const
 const secondaryLink = { color: '#1847d4', fontWeight: 700, fontSize: 13.5, textDecoration: 'none' } as const

@@ -13,7 +13,7 @@ export default function PrivacyPolicyPage() {
   return (
     <PolicyPage
       title="Privacy Policy"
-      updated="19 June 2026"
+      updated="23 December 2026"
       intro="This Privacy Policy explains how Noble Job — an initiative of NCC Foundation — collects, uses, discloses and safeguards your information when you use noblejob.in. By using our platform, you agree to the practices described below."
       sections={[
         {
@@ -33,6 +33,13 @@ export default function PrivacyPolicyPage() {
             "To share your application with the relevant employer when you apply",
             "To improve our services, security and user experience",
             "To communicate important updates and respond to your queries",
+          ],
+        },
+        {
+          heading: "Resume Builder",
+          paragraphs: [
+            "Your resume is created in your browser. You do not need an account to create or download it, and your photo is never uploaded. To improve the builder we record anonymous usage statistics: a random identifier kept in your browser, the steps reached, the design and colour chosen, the education level and fresher or experienced category, device type, where the visit came from, and approximate country and state. They do not include your name, contact details or resume text, and you can switch them off on the builder page. They are deleted after 13 months.",
+            "A copy of your resume is saved only if you ask us to and give consent, which needs a verified job-seeker account and that you are 18 or older. You can open, edit, download and delete saved resumes, or withdraw consent and delete them all, from My Resume. Authorised administrators can view saved resumes, and each view is recorded. Copies not changed for 24 months are deleted. We keep a record of when consent was given or withdrawn while your account exists.",
           ],
         },
         {
