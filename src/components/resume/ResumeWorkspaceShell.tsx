@@ -32,7 +32,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
 
   return (
     <div style={{ background: '#f8faff', minHeight: '100vh' }}>
-      <div className="wrap" style={{ maxWidth: preview ? 1180 : 780, margin: '0 auto', paddingTop: 24, paddingBottom: 64 }}>
+      <div className="wrap" style={{ maxWidth: preview || mode === 'build' ? 1180 : 780, margin: '0 auto', paddingTop: 24, paddingBottom: 64 }}>
         {/* Back navigation */}
         <nav aria-label="Breadcrumb" style={{ marginBottom: 18 }}>
           <Link href="/" style={backLink} aria-label="Back to Noble Job home">← Noble Job</Link>
