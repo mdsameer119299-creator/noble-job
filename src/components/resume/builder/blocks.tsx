@@ -6,8 +6,10 @@ import {
 } from 'lucide-react'
 import {
   chunkText, educationDetails, educationView, experienceDates, filledExperience, filledProjects,
-  orderedEducation, splitLines, splitList, summaryHeading, summaryText,
+  orderedEducation, splitLines, splitList, summaryHeading,
 } from '@/lib/resume/builder/content'
+import { summaryText } from '@/lib/resume/builder/summary'
+import { resumeOrder } from '@/lib/resume/builder/generate'
 import type { ResumeData } from '@/lib/resume/builder/model'
 import type { Photo, TemplateKey } from '@/lib/resume/builder/templates'
 
@@ -121,7 +123,7 @@ export function buildBlocks(
     return { key: view.id, head: <p className="rb-title">{view.title}</p>, lines }
   }), timeline)
 
-  const experience = section('experience', 'Work Experience', filledExperience(data).map(r => {
+  const experience = section('experience', 'Work Experience', resumeOrder(filledExperience(data)).map(r => {
     const meta = [r.company.trim(), experienceDates(r)].filter(Boolean).join('  |  ')
     const wins = bullets(splitLines(r.achievements), 'w')
     return {
