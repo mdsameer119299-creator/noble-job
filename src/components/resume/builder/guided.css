@@ -1,0 +1,24 @@
+/* Step-by-step form with the draft preview beside it on wide screens. */
+.rb-guided { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 780px; scroll-margin-top: 116px; }
+@media (min-width: 1040px) {
+  .rb-guided-live { max-width: none; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); }
+  /* Clear of the site's sticky header. */
+  .rb-live { position: sticky; top: 116px; max-height: calc(100vh - 128px); overflow-y: auto; align-self: start; }
+}
+.rb-live { min-width: 0; }
+
+.rb-steps { margin-bottom: 14px; }
+.rb-steps p { margin: 0 0 6px; font-size: 13px; color: #475569; }
+.rb-steps strong { color: #0d1f4e; }
+.rb-bar { height: 6px; border-radius: 3px; background: #e2e8f0; overflow: hidden; margin-bottom: 8px; }
+.rb-bar span { display: block; height: 100%; background: #1847d4; }
+.rb-steps ol { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.rb-steps button {
+  border: 1px solid #e2e8f0; background: #fff; color: #475569; border-radius: 999px; padding: 5px 11px;
+  font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.rb-steps button[aria-current='step'] { background: #1847d4; border-color: #1847d4; color: #fff; }
+.rb-guided button:focus-visible, .rb-guided input:focus-visible, .rb-guided select:focus-visible, .rb-guided textarea:focus-visible {
+  outline: 3px solid #93b4ff; outline-offset: 1px;
+}
+.rb-link { border: none; background: none; padding: 0; color: #1847d4; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }

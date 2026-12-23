@@ -58,9 +58,11 @@ interface Props {
   onPageCount?: (pages: number) => void
   /** Called with true when a one-page resume still has plenty of room. */
   onSpare?: (spare: boolean) => void
+  /** False for the draft preview beside the form, so only a confirmed resume can be printed. */
+  printable?: boolean
 }
 
-export function ResumeDocument({ data, template, theme, photo, onPageCount, onSpare }: Props) {
+export function ResumeDocument({ data, template, theme, photo, onPageCount, onSpare, printable = true }: Props) {
   const variants: Blocks[] = [false, true].map(roomy => buildBlocks(data, template, { roomy, photo }))
   const standardRef = useRef<HTMLDivElement>(null)
   const roomyRef = useRef<HTMLDivElement>(null)
@@ -151,7 +153,7 @@ export function ResumeDocument({ data, template, theme, photo, onPageCount, onSp
       </div>
       <div className="rb-screen" style={{ zoom }}>{pages}</div>
       {/* Print copy lives directly under <body> so nothing else takes up paper. */}
-      {typeof document !== 'undefined' && createPortal(<div className="rb-print-root">{pages}</div>, document.body)}
+      {printable && typeof document !== 'undefined' && createPortal(<div className="rb-print-root">{pages}</div>, document.body)}
     </div>
   )
 }

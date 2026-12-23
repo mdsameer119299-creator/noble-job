@@ -1,16 +1,16 @@
 /** Turns resume data into the measurable blocks of each design. */
 import type { ReactNode } from 'react'
 import {
-  Award, BadgeCheck, Briefcase, FolderOpen, GraduationCap, Heart, Languages, Mail, MapPin,
-  PenLine, Phone, User, Wrench, type LucideIcon,
+  Award, BadgeCheck, BookOpen, Briefcase, Building2, FileText, FolderOpen, GraduationCap, Heart, Languages, Mail, MapPin,
+  PenLine, Phone, Target, Trophy, User, UserCheck, Users, Wrench, type LucideIcon,
 } from 'lucide-react'
 import {
-  chunkText, educationDetails, educationView, experienceDates, filledExperience, filledProjects,
-  orderedEducation, splitLines, splitList, summaryHeading,
+  chunkText, educationDetails, educationView, experienceMeta, filledEntries, filledExperience, filledProjects,
+  groupSkills, headerPreferences, orderedEducation, primaryKind, splitLines, splitList,
 } from '@/lib/resume/builder/content'
-import { summaryText } from '@/lib/resume/builder/summary'
+import { objectiveText, professionalText } from '@/lib/resume/builder/summary'
 import { resumeOrder } from '@/lib/resume/builder/generate'
-import type { ResumeData } from '@/lib/resume/builder/model'
+import type { EntryRecord, ResumeData } from '@/lib/resume/builder/model'
 import type { Photo, TemplateKey } from '@/lib/resume/builder/templates'
 
 /** A block is never split across pages unless it is taller than one page. */
@@ -29,7 +29,8 @@ interface Entry { key: string; head?: ReactNode; lines: ReactNode[] }
 const ICONS: Record<string, LucideIcon> = {
   summary: User, experience: Briefcase, education: GraduationCap, projects: FolderOpen,
   certifications: BadgeCheck, awards: Award, skills: Wrench, languages: Languages,
-  interests: Heart, contact: Phone, declaration: PenLine,
+  interests: Heart, contact: Phone, declaration: PenLine, objective: Target, internships: Building2, training: BookOpen,
+  volunteering: Users, achievements: Trophy, memberships: UserCheck, publications: FileText, references: Users,
 }
 
 function builder(template: TemplateKey) {
@@ -99,18 +100,32 @@ export function buildBlocks(
     .map(([Icon, value]) => [Icon, value.trim()] as const)
     .filter(([, value]) => value)
 
-  const list = (id: string, title: string, items: string[], style: 'bullets' | 'chips' | 'inline'): Block[] => {
-    if (!items.length) return []
-    const lines = style === 'bullets'
-      ? bullets(items, id)
-      : groups(items, style === 'chips' ? 8 : 14).map((group, i, all) => style === 'chips'
-        ? <div key={i} className="rb-chips">{group.map((item, n) => <span key={n} className="rb-chip">{item}</span>)}</div>
-        : <p key={i} className="rb-p">{group.join(', ')}{i < all.length - 1 ? ',' : ''}</p>)
-    return section(id, title, [{ key: 'all', lines }])
+  type ListStyle = 'bullets' | 'chips' | 'inline'
+  const listLines = (id: string, items: string[], style: ListStyle): ReactNode[] => style === 'bullets'
+    ? bullets(items, id)
+    : groups(items, style === 'chips' ? 8 : 14).map((group, i, all) => style === 'chips'
+      ? <div key={i} className="rb-chips">{group.map((item, n) => <span key={n} className="rb-chip">{item}</span>)}</div>
+      : <p key={i} className="rb-p">{group.join(', ')}{i < all.length - 1 ? ',' : ''}</p>)
+
+  const list = (id: string, title: string, items: string[], style: ListStyle): Block[] =>
+    items.length ? section(id, title, [{ key: 'all', lines: listLines(id, items, style) }]) : []
+
+  const skillsList = (style: ListStyle): Block[] => {
+    const grouped = data.groupSkills ? groupSkills(data.skills) : []
+    if (grouped.length < 2) return list('skills', 'Skills', splitList(data.skills), style)
+    const lines = grouped.flatMap(([label, items]) => listLines(label, items, style)
+      .map((line, i) => <div key={`${label}${i}`}>{i === 0 && <p className="rb-sub">{label}</p>}{line}</div>))
+    return section('skills', 'Skills', [{ key: 'all', lines }])
   }
 
-  const summary = summaryText(data)
-  const summaryBlocks = summary ? section('summary', summaryHeading(data), [{ key: 'all', lines: paragraphs(summary) }]) : []
+  const text = (id: string, title: string, value: string): Block[] =>
+    value ? section(id, title, [{ key: 'all', lines: paragraphs(value) }]) : []
+  const lineList = (id: string, title: string, value: string) => list(id, title, splitLines(value), 'bullets')
+
+  const fresher = primaryKind(data) === 'objective'
+  const professional = text('summary', 'Professional Summary', professionalText(data))
+  const objective = text('objective', 'Career Objective', objectiveText(data))
+  const lead = fresher ? [...objective, ...professional] : [...professional, ...objective]
 
   const timeline = template === 'modern'
   const education = section('education', 'Education', orderedEducation(data).map(r => {
@@ -124,7 +139,7 @@ export function buildBlocks(
   }), timeline)
 
   const experience = section('experience', 'Work Experience', resumeOrder(filledExperience(data)).map(r => {
-    const meta = [r.company.trim(), experienceDates(r)].filter(Boolean).join('  |  ')
+    const meta = experienceMeta(r)
     const wins = bullets(splitLines(r.achievements), 'w')
     return {
       key: r.id,
@@ -142,14 +157,33 @@ export function buildBlocks(
     lines: bullets(splitLines(p.details), 'p'),
   })))
 
-  const skillItems = splitList(data.skills)
+  const entries = (id: string, title: string, records: EntryRecord[]): Block[] => section(id, title, filledEntries(records).map(e => {
+    const meta = [e.organisation.trim(), e.period.trim()].filter(Boolean).join('  |  ')
+    return {
+      key: e.id,
+      head: <>{e.title.trim() && <p className="rb-title">{e.title.trim()}</p>}{meta && <p className="rb-meta">{meta}</p>}</>,
+      lines: bullets(splitLines(e.details), 'e'),
+    }
+  }), timeline)
+  const internships = entries('internships', 'Internships', data.internships)
+  const training = entries('training', 'Training', data.training)
+  const volunteering = entries('volunteering', 'Volunteer Experience', data.volunteering)
+
   // On a short two-column resume, skills move into the main column to balance the page.
   const skillsInMain = roomy && template !== 'corporate'
-  const mainSkills = skillsInMain ? list('skills', 'Skills', skillItems, 'chips') : []
+  const mainSkills = skillsInMain ? skillsList('chips') : []
+  // Freshers lead with study and practical exposure; experienced candidates with their jobs.
+  const core = fresher
+    ? [...education, ...mainSkills, ...internships, ...projects, ...training, ...experience]
+    : [...experience, ...education, ...mainSkills, ...internships, ...projects, ...training]
+  const achievements = lineList('achievements', 'Achievements', data.achievements)
+  const memberships = lineList('memberships', 'Professional Memberships', data.memberships)
+  const publications = lineList('publications', 'Publications', data.publications)
+  const references = lineList('references', 'References', data.references)
   const languageItems = splitList(data.languages)
   const interestItems = splitList(data.interests)
-  const certifications = list('certifications', 'Certifications', splitLines(data.certifications), 'bullets')
-  const awards = list('awards', 'Awards and Achievements', splitLines(data.awards), 'bullets')
+  const certifications = lineList('certifications', 'Certifications', data.certifications)
+  const awards = lineList('awards', 'Awards', data.awards)
 
   const declaration: Block[] = data.declaration ? section('declaration', 'Declaration', [{
     key: 'all',
@@ -168,10 +202,12 @@ export function buildBlocks(
   const longest = Math.max(1, ...name.split(/\s+/).map(word => word.length))
   const nameSize = Math.min(1, Math.max(0.45, NAME_FITS[template] / longest))
 
+  const preferences = headerPreferences(data)
   const identity = (extra?: ReactNode) => (
     <header className="rb-header">
       <h1 className="rb-name"><span style={{ display: 'block', fontSize: `${nameSize}em` }}>{name}</span></h1>
       <p className="rb-role">{role}</p>
+      {preferences && <p className="rb-prefs">{preferences}</p>}
       {extra}
     </header>
   )
@@ -191,38 +227,44 @@ export function buildBlocks(
     case 'executive':
       return {
         band: null,
-        main: [{ key: 'header', node: identity() }, ...summaryBlocks, ...experience, ...education, ...mainSkills, ...projects, ...awards, ...declaration],
+        main: [
+          { key: 'header', node: identity() }, ...lead, ...core,
+          ...volunteering, ...achievements, ...awards, ...publications, ...references, ...declaration,
+        ],
         side: [
           ...(photo ? [{ key: 'photo', node: <div className="rb-block">{photo}</div> }] : []),
           ...contactBlock,
-          ...(skillsInMain ? [] : list('skills', 'Skills', skillItems, 'bullets')),
+          ...(skillsInMain ? [] : skillsList('bullets')),
           ...certifications,
           ...list('languages', 'Languages', languageItems, 'bullets'),
+          ...memberships,
           ...list('interests', 'Interests', interestItems, 'inline'),
         ],
       }
     case 'modern':
       return {
         band: null,
-        main: [...summaryBlocks, ...experience, ...education, ...mainSkills, ...projects, ...certifications, ...awards, ...declaration],
+        main: [...lead, ...core, ...certifications, ...volunteering, ...achievements, ...awards, ...publications, ...references, ...declaration],
         side: [
           { key: 'header', node: <div className="rb-block">{photo}{identity()}</div> },
           ...contactBlock,
-          ...(skillsInMain ? [] : list('skills', 'Skills', skillItems, 'bullets')),
+          ...(skillsInMain ? [] : skillsList('bullets')),
           ...list('languages', 'Languages', languageItems, 'bullets'),
+          ...memberships,
           ...list('interests', 'Interests', interestItems, 'inline'),
         ],
       }
     case 'creative':
       return {
         band: <div className="rb-band">{identity()}{photo}</div>,
-        main: [...summaryBlocks, ...experience, ...education, ...mainSkills, ...projects, ...declaration],
+        main: [...lead, ...core, ...volunteering, ...achievements, ...publications, ...references, ...declaration],
         side: [
           ...contactBlock,
-          ...(skillsInMain ? [] : list('skills', 'Skills', skillItems, 'chips')),
+          ...(skillsInMain ? [] : skillsList('chips')),
           ...certifications,
           ...awards,
           ...list('languages', 'Languages', languageItems, 'chips'),
+          ...memberships,
           ...list('interests', 'Interests', interestItems, 'inline'),
         ],
       }
@@ -232,9 +274,9 @@ export function buildBlocks(
         band: null,
         main: [
           { key: 'header', node: identity(contacts ? <p className="rb-contact">{contacts}</p> : null) },
-          ...summaryBlocks,
-          ...list('skills', 'Skills', skillItems, 'inline'),
-          ...experience, ...education, ...projects, ...certifications, ...awards,
+          ...lead,
+          ...skillsList('inline'),
+          ...core, ...certifications, ...volunteering, ...achievements, ...awards, ...memberships, ...publications, ...references,
           ...list('languages', 'Languages', languageItems, 'inline'),
           ...list('interests', 'Interests', interestItems, 'inline'),
           ...declaration,

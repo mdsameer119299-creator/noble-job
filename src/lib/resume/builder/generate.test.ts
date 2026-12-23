@@ -171,7 +171,7 @@ test('objective is empty without a target role', () => {
 test('skill suggestions follow role and qualification and skip listed ones', () => {
   const data = person({ targetRole: 'Accountant', education: [bcom], skills: 'tally' })
   const skills = skillSuggestions(data)
-  assert.ok(skills.includes('GST basics') && skills.includes('MS Excel'))
+  assert.ok(skills.includes('GST') && skills.includes('MS Excel'))
   assert.ok(!skills.some(s => s.toLowerCase() === 'tally'))
   assert.notDeepEqual(skills, skillSuggestions(person({ targetRole: 'Graphic Designer' })))
 })

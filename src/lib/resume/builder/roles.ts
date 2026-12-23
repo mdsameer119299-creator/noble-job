@@ -1,3 +1,5 @@
+import { familyOfTitle } from './jobTitles'
+
 /**
  * Role knowledge used to draft suggestions. Nothing here is a fact about the candidate: every line is shown as
  * a suggestion and reaches the resume only when the candidate ticks it.
@@ -23,6 +25,87 @@ const p = (key: string, match: RegExp, field: string, duties: string[], skills: 
 
 /** Order matters: the first match wins, so narrower titles come first. */
 export const ROLES: RoleProfile[] = [
+  p('digital', /digital\s*market|\bseo\b|\bsem\b|\bppc\b|social\s*media|performance\s*market|email\s*market/i, 'digital marketing', [
+    'Planned and published social media content', 'Improved website pages and content for search engines', 'Set up and monitored paid ad campaigns',
+    'Researched keywords and audience interests', 'Wrote copy for posts, ads and emails', 'Tracked campaign performance and shared reports',
+    'Maintained the content calendar', 'Coordinated with designers for creative material', 'Updated website content and landing pages', 'Sent email campaigns and reviewed open and click results',
+  ], ['SEO', 'SEM', 'Social Media Marketing', 'Google Ads', 'Meta Ads', 'Content Marketing', 'Google Analytics', 'Keyword Research', 'Email Marketing', 'Canva', 'Copywriting', 'Communication'], [
+    'One-month social media calendar for a local business', 'Keyword research and on-page SEO review of a website', 'Sample ad campaign plan with budget and audience',
+  ]),
+  p('banking', /\bbank|loan|\bcredit\b|teller|\bkyc\b|microfinance/i, 'banking', [
+    'Handled customer account requests at the counter or desk', 'Processed deposits, withdrawals and transfers as per procedure', 'Verified customer documents and KYC details',
+    'Explained accounts, deposits and loan products', 'Collected and checked loan application documents', 'Followed up on pending instalments', 'Recorded transactions accurately in the banking system',
+    'Followed compliance and security procedures', 'Balanced cash at the end of the day', 'Resolved or escalated customer complaints',
+  ], ['Customer Service', 'Cash Handling', 'KYC Documentation', 'MS Excel', 'Banking Software', 'Loan Processing', 'Communication', 'Attention to Detail'], [
+    'Loan document checklist', 'Customer query log with resolution status',
+  ]),
+  p('insurance', /insurance|actuar|underwrit|claims/i, 'insurance', [
+    'Explained policy features, cover and exclusions to customers', 'Collected proposal forms and supporting documents', 'Followed up on renewals and premium payments',
+    'Recorded claims and checked the documents received', 'Updated policy records accurately', 'Coordinated with surveyors, agents and the branch', 'Answered customer questions about claim status', 'Followed regulatory and company guidelines',
+  ], ['Policy Servicing', 'Claims Documentation', 'Customer Service', 'Communication', 'MS Excel', 'Negotiation', 'Attention to Detail'], [
+    'Policy renewal tracker', 'Claim document checklist',
+  ]),
+  p('legal', /legal|lawyer|advocate|paralegal|compliance|company\s*secretary|counsel\b|law\s*clerk/i, 'legal and compliance work', [
+    'Researched laws, rules and case material', 'Drafted and reviewed agreements and legal notices', 'Maintained case files and hearing dates', 'Prepared documents for filing',
+    'Tracked statutory and compliance deadlines', 'Coordinated with advocates, authorities and internal teams', 'Kept registers and records required for compliance', 'Summarised legal points for management or seniors',
+  ], ['Legal Research', 'Drafting', 'Contract Review', 'Compliance Tracking', 'Documentation', 'MS Word', 'Attention to Detail', 'Communication'], [
+    'Compliance calendar for a small business', 'Case summary on a topic of interest',
+  ]),
+  p('datascience', /data\s*scien|machine\s*learning|deep\s*learning|\bai\s*engineer|data\s*engineer|statistician/i, 'data science', [
+    'Cleaned and prepared data for analysis', 'Explored data and summarised findings', 'Built and evaluated predictive models', 'Wrote queries and scripts to collect data',
+    'Built or maintained data pipelines', 'Visualised results for non-technical readers', 'Documented experiments and assumptions', 'Worked with stakeholders to define the question', 'Checked model results against new data',
+  ], ['Python', 'SQL', 'Statistics', 'Machine Learning', 'Pandas', 'NumPy', 'Data Visualisation', 'Power BI', 'Git', 'Problem Solving'], [
+    'Prediction model on a public dataset', 'Exploratory analysis report with charts', 'Small data pipeline with scheduled refresh',
+  ]),
+  p('testing', /\bqa\b|\btester\b|test\s*engineer|software\s*testing/i, 'software testing', [
+    'Wrote test cases from requirements', 'Executed test cases and recorded results', 'Reported defects with clear steps to reproduce', 'Retested fixes and closed verified defects',
+    'Ran regression testing before releases', 'Automated repeated test scenarios', 'Reviewed requirements to find gaps early', 'Worked with developers to reproduce issues',
+  ], ['Manual Testing', 'Test Case Design', 'Bug Tracking', 'Selenium', 'API Testing', 'SQL', 'Git', 'Attention to Detail'], [
+    'Test plan and test cases for a sample app', 'Automated login and search tests',
+  ]),
+  p('cloudsec', /cloud|dev[\s-]?ops|cyber|information\s*security|network\s*security|security\s*(analyst|engineer)/i, 'cloud, operations and security', [
+    'Set up and maintained servers and cloud services', 'Monitored systems and responded to alerts', 'Automated deployment or maintenance tasks', 'Managed user access and permissions',
+    'Applied security patches and updates', 'Checked backups and recovery steps', 'Investigated incidents and recorded the cause', 'Documented infrastructure and procedures',
+  ], ['AWS', 'Azure', 'Linux', 'Docker', 'Networking', 'CI/CD', 'Git', 'Security Basics', 'Scripting', 'Troubleshooting'], [
+    'Automated deployment pipeline for a small app', 'Hardening checklist for a Linux server',
+  ]),
+  p('clinical', /doctor|physician|dentist|physiotherap|surgeon|veterinar|optometr|radiolog|dietitian|nutritionist|medical\s*officer|operation\s*theatre/i, 'clinical care', [
+    'Assessed patients and recorded their history', 'Carried out procedures within my qualification and scope', 'Explained conditions and care plans to patients', 'Maintained accurate clinical records',
+    'Followed infection control and safety protocols', 'Referred cases to specialists when needed', 'Followed up on patient progress', 'Worked with nurses and support staff on patient care',
+  ], ['Patient Assessment', 'Clinical Documentation', 'Patient Counselling', 'Infection Control', 'Communication', 'Teamwork'], [
+    'Patient education material on a common condition', 'Clinic workflow checklist',
+  ]),
+  p('architecture', /architect|interior\s*design|urban\s*plan/i, 'architecture and interiors', [
+    'Prepared layout plans and drawings from client needs', 'Developed design options and presented them', 'Prepared 3D views or models', 'Selected materials and finishes with the client',
+    'Coordinated with engineers and contractors', 'Visited sites to check work against drawings', 'Prepared quantity and cost notes', 'Revised drawings based on feedback',
+  ], ['AutoCAD', 'SketchUp', 'Revit', '3ds Max', 'Space Planning', 'Material Selection', 'Presentation Skills'], [
+    'Floor plan and 3D view of a small home', 'Interior concept board with a cost estimate',
+  ]),
+  p('travel', /travel|tour\b|tourism|ticketing|cabin\s*crew|air\s*hostess|ground\s*staff/i, 'travel and tourism', [
+    'Planned itineraries to suit customer needs and budgets', 'Booked tickets, hotels and transport', 'Explained travel documents and rules to customers', 'Handled changes, cancellations and refunds',
+    'Assisted passengers or guests during travel', 'Coordinated with vendors and airlines', 'Kept booking and payment records', 'Responded to enquiries by phone and message',
+  ], ['Itinerary Planning', 'Ticketing', 'Customer Service', 'Communication', 'MS Office', 'Problem Solving'], [
+    'Sample tour package with costing',
+  ]),
+  p('publicservice', /social\s*work|\bngo\b|community|field\s*investigator|programme\s*officer|extension\s*officer|counsell|fundrais/i, 'community and programme work', [
+    'Visited the field and met people covered by the programme', 'Collected and checked survey or beneficiary information', 'Organised meetings, camps and awareness activities', 'Maintained programme records and reports',
+    'Explained schemes and procedures to the public', 'Coordinated with officials and local representatives', 'Followed up on individual cases', 'Shared progress and problems with the supervisor',
+  ], ['Community Mobilisation', 'Field Work', 'Report Writing', 'Communication', 'MS Office', 'Local Languages', 'Record Keeping'], [
+    'Awareness campaign plan for a local issue', 'Simple household survey with a summary',
+  ]),
+  p('fitness', /fitness|\bgym\b|yoga|sports?\s*coach|beautician|hair\s*stylist|makeup/i, 'personal services and coaching', [
+    'Understood each client’s goals and needs before starting', 'Delivered sessions or services safely and on time', 'Explained techniques and aftercare clearly', 'Kept appointment and client records',
+    'Maintained hygiene of equipment and work area', 'Adapted the plan to the client’s comfort and ability', 'Managed supplies and reported shortages', 'Built repeat relationships with clients',
+  ], ['Client Care', 'Hygiene Standards', 'Communication', 'Time Management', 'Appointment Scheduling'], [
+    'Portfolio of sample work or session plans',
+  ]),
+  p('management', /(project|program(me)?|product|operations|general|cluster)\s*(manager|head)|\bceo\b|\bcoo\b|chief\s*(executive|operating)|scrum\s*master/i, 'management and operations', [
+    'Planned work, timelines and priorities for the team', 'Tracked progress and removed blockers', 'Coordinated between departments, clients and vendors', 'Monitored budget and resource use',
+    'Reviewed performance and gave feedback', 'Reported status and risks to senior management', 'Improved processes where work was delayed or repeated', 'Led meetings and recorded decisions and actions',
+    'Hired and trained team members', 'Set quality standards and checked they were met',
+  ], ['Project Planning', 'Team Leadership', 'Budgeting', 'Stakeholder Management', 'MS Excel', 'Reporting', 'Problem Solving', 'Communication'], [
+    'Project plan with milestones and risks', 'Process improvement note with before and after steps',
+  ]),
   p('computer', /computer\s*(operator|assistant)|data\s*entry|typist|back\s*office|office\s*computer|mis\s*(executive|operator)/i, 'computer operations', [
     'Maintained and updated computer-based records', 'Entered data into office systems and checked it for errors',
     'Prepared routine reports using spreadsheets', 'Managed digital files and folders so documents could be found quickly',
@@ -39,7 +122,7 @@ export const ROLES: RoleProfile[] = [
     'Wrote database queries and updated data models', 'Took part in code reviews and applied feedback', 'Documented features and setup steps',
     'Worked with designers and testers to complete tasks', 'Investigated production issues and reported the cause', 'Estimated tasks and reported progress',
     'Added automated tests for new changes', 'Improved page or query performance where problems were found',
-  ], ['JavaScript', 'SQL', 'Git', 'REST APIs', 'Debugging', 'Problem solving', 'HTML and CSS'], [
+  ], ['JavaScript', 'Python', 'React', 'SQL', 'Git', 'Java', 'Node.js', 'HTML and CSS', 'REST APIs', 'Debugging', 'Problem Solving'], [
     'Job listing web app with search and login', 'Expense tracker with a database and charts', 'REST API with authentication and tests',
   ], {
     senior: ['Designed the technical approach for larger features', 'Reviewed code and guided other developers', 'Led the investigation of difficult defects', 'Refactored older code to make it easier to change', 'Raised technical risks early and proposed fixes'],
@@ -58,7 +141,7 @@ export const ROLES: RoleProfile[] = [
     'Followed up on outstanding payments', 'Maintained ledgers and supporting documents', 'Assisted with GST data and return preparation',
     'Prepared payment and expense summaries', 'Verified bills before payment', 'Supported month-end closing tasks', 'Provided documents and schedules for audit',
     'Maintained petty cash records', 'Updated vendor and customer account details',
-  ], ['Tally', 'MS Excel', 'GST basics', 'Bookkeeping', 'Bank reconciliation', 'Invoicing', 'Attention to detail'], [
+  ], ['Tally', 'GST', 'MS Excel', 'Financial Reporting', 'Bookkeeping', 'Bank Reconciliation', 'Invoicing', 'Attention to Detail'], [
     'Sample company books in Tally with GST invoices', 'Cash-flow and expense tracker in Excel',
   ], {
     senior: ['Reviewed entries and reconciliations prepared by colleagues', 'Prepared monthly financial statements for review', 'Handled statutory filings and related queries', 'Coordinated with auditors and resolved their observations'],
@@ -102,7 +185,7 @@ export const ROLES: RoleProfile[] = [
     'Planned lessons and prepared teaching material', 'Taught classes using examples suited to the students', 'Set and checked assignments and tests',
     'Tracked student progress and gave feedback', 'Maintained attendance and academic records', 'Held discussions with parents about progress',
     'Gave extra help to students who needed it', 'Organised school activities and events', 'Maintained classroom discipline and a positive environment', 'Used audio-visual or digital tools in lessons',
-  ], ['Lesson planning', 'Classroom management', 'Communication', 'Assessment', 'MS PowerPoint', 'Patience'], [
+  ], ['Lesson Planning', 'Classroom Management', 'Communication', 'Assessment', 'MS PowerPoint', 'Digital Teaching Tools', 'Patience'], [
     'Unit lesson plan with worksheets and assessment', 'Remedial-teaching plan for a difficult topic',
   ]),
   p('design', /graphic|\bui\b|\bux\b|designer|video\s*edit|animator|illustrat/i, 'graphic design', [
@@ -215,9 +298,11 @@ export const GENERAL: RoleProfile = p('general', /$^/, '', [
 
 export const roleByKey = (key: string) => ROLES.find(r => r.key === key) ?? GENERAL
 
+/** Listed titles use their own family; anything typed by the candidate is matched by its words. */
 export function classifyRole(title: string): string {
   const t = title.trim()
-  return t ? (ROLES.find(r => r.match.test(t))?.key ?? GENERAL.key) : GENERAL.key
+  if (!t) return GENERAL.key
+  return familyOfTitle(t) ?? ROLES.find(r => r.match.test(t))?.key ?? GENERAL.key
 }
 
 export function seniorityOf(title: string): Seniority {

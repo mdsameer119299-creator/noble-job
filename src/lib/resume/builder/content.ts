@@ -1,8 +1,9 @@
 /** Turns the form data into what appears on the resume. Pure; invents nothing. */
 import {
-  EDUCATION_FIELDS, EDUCATION_LEVELS, FIXED_QUALIFICATION, isEducationBlank, isExperienceBlank,
-  type EducationRecord, type ExperienceRecord, type ResumeData,
+  EDUCATION_FIELDS, EDUCATION_RANK, FIXED_QUALIFICATION, isEducationBlank, isExperienceBlank,
+  type EducationRecord, type EntryRecord, type ExperienceRecord, type ResumeData,
 } from './model'
+import { SOFT_SKILLS } from './options'
 
 const t = (s: string) => s.trim()
 
@@ -20,7 +21,9 @@ export function splitLines(value: string): string[] {
   return value.split(/\n|•/).map(line => t(line).replace(/^[-*]\s*/, '')).filter(Boolean)
 }
 
-const rank = (r: EducationRecord) => EDUCATION_LEVELS.findIndex(l => l.value === r.level)
+const rank = (r: EducationRecord) => (r.level ? EDUCATION_RANK.indexOf(r.level) : -1)
+
+const COURSE_LEVELS = ['diploma', 'iti', 'certification', 'other']
 
 /** Highest qualification first; newer year first within a level. */
 export function orderedEducation(data: ResumeData): EducationRecord[] {
@@ -32,7 +35,8 @@ export function orderedEducation(data: ResumeData): EducationRecord[] {
 export interface EducationView { id: string; title: string; place: string; meta: string; note: string }
 
 export function educationView(r: EducationRecord, currentYear = new Date().getFullYear()): EducationView {
-  const base = FIXED_QUALIFICATION[r.level] ?? t(r.level === 'diploma' ? r.course : r.degree)
+  const fixed = FIXED_QUALIFICATION[r.level]
+  const base = fixed ? (r.level === 'senior' && t(r.course)) || fixed : t(COURSE_LEVELS.includes(r.level) ? r.course : r.degree)
   const extra = t(r.level === 'senior' ? r.stream : r.specialisation)
   const title = extra && !base.toLowerCase().includes(extra.toLowerCase()) ? `${base} — ${extra}` : base
   const place = [r.schoolName, r.institute, r.college, r.university, r.board, r.awardingBody].map(t).filter(Boolean).join(', ')
@@ -60,8 +64,37 @@ export function experienceDates(r: ExperienceRecord): string {
 export const filledExperience = (data: ResumeData) => data.experience.filter(r => !isExperienceBlank(r))
 export const filledProjects = (data: ResumeData) => data.projects.filter(p => t(p.name) || t(p.details))
 
+export const filledEntries = (list: EntryRecord[]) =>
+  list.filter(e => [e.title, e.organisation, e.period, e.details].some(v => t(v)))
+
+/** Freshers lead with a career objective, experienced candidates with a professional summary. */
+export const primaryKind = (data: ResumeData): 'summary' | 'objective' =>
+  data.profile === 'fresher' ? 'objective'
+    : data.profile === 'experienced' || filledExperience(data).length ? 'summary' : 'objective'
+
 export const summaryHeading = (data: ResumeData) =>
-  filledExperience(data).length ? 'Professional Summary' : 'Career Objective'
+  primaryKind(data) === 'summary' ? 'Professional Summary' : 'Career Objective'
+
+export function experienceMeta(r: ExperienceRecord): string {
+  return [t(r.company), t(r.department), t(r.employmentType), experienceDates(r)].filter(Boolean).join('  |  ')
+}
+
+/** Other target roles and preferences, printed only when the candidate asks. */
+export function headerPreferences(data: ResumeData): string {
+  if (!data.showPreferences) return ''
+  const also = data.otherRoles.map(t).filter(Boolean)
+  return [also.length ? `Also open to: ${also.join(', ')}` : '', t(data.employmentPreference), t(data.workPreference)]
+    .filter(Boolean).join('  |  ')
+}
+
+const SOFT = new Set(SOFT_SKILLS.map(s => s.toLowerCase()))
+
+export function groupSkills(value: string): [string, string[]][] {
+  const items = splitList(value)
+  const soft = items.filter(i => SOFT.has(i.replace(/\s*\([^()]*\)$/, '').toLowerCase()))
+  const technical = items.filter(i => !soft.includes(i))
+  return ([['Technical Skills', technical], ['Soft Skills', soft]] as [string, string[]][]).filter(([, list]) => list.length)
+}
 
 const DETAIL_LABELS: Record<string, string> = {
   schoolName: 'School', board: 'Board', institute: 'Institute', awardingBody: 'Awarding body',
@@ -73,6 +106,7 @@ export function educationDetails(r: EducationRecord, currentYear = new Date().ge
   if (!r.level) return []
   return EDUCATION_FIELDS[r.level].flatMap(({ key }): [string, string][] => {
     const value = t(r[key])
+    // A course name is already the title of the entry.
     if (!value || !DETAIL_LABELS[key]) return []
     if (key === 'year') return [[Number(value) > currentYear ? 'Expected year' : r.level === 'doctorate' ? 'Completion year' : 'Passing year', value]]
     if (key === 'score' && /^\d+(\.\d+)?$/.test(value)) {

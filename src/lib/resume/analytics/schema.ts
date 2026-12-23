@@ -4,7 +4,7 @@
  * Events are anonymous and enumerated. Anything not listed here is dropped, so names, contact details and resume text
  * cannot reach the analytics table even if a caller sends them.
  */
-import { EDUCATION_LEVELS } from '@/lib/resume/builder/model'
+import { ANALYTICS_LEVELS } from '@/lib/resume/builder/saved'
 import { TEMPLATES } from '@/lib/resume/builder/templates'
 import { THEMES } from '@/lib/resume/builder/themes'
 
@@ -35,7 +35,7 @@ export type Device = 'mobile' | 'tablet' | 'desktop'
 const NAMES = new Set<string>(Object.values(BuilderEvent))
 const TEMPLATE_KEYS = new Set<string>(TEMPLATES.map(t => t.key))
 const COLOUR_KEYS = new Set<string>([...THEMES.map(t => t.id), 'custom'])
-const LEVELS = new Set<string>(EDUCATION_LEVELS.map(l => l.value))
+const LEVELS = new Set<string>(ANALYTICS_LEVELS)
 const SESSION_ID = /^[a-z0-9-]{8,64}$/i
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const HOST = /^[a-z0-9._-]{1,80}$/
