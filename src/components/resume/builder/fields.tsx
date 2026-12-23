@@ -5,17 +5,19 @@ import { suggestions } from '@/lib/resume/builder/writing'
 
 export const inputStyle: CSSProperties = {
   width: '100%', boxSizing: 'border-box', border: '1px solid #cbd5e1', borderRadius: 9,
-  padding: '10px 12px', background: '#fff', color: '#0d1f4e', fontFamily: 'inherit', fontSize: 14,
+  padding: '11px 12px', background: '#fff', color: '#0d1f4e', fontFamily: 'inherit', fontSize: 16,
 }
 export const primaryBtn: CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: '#1847d4',
-  color: '#fff', border: 'none', borderRadius: 10, padding: '11px 18px', fontWeight: 800, fontSize: 13.5, cursor: 'pointer',
+  color: '#fff', border: '2px solid #1847d4', borderRadius: 12, padding: '10px 20px', minHeight: 44, fontWeight: 800, fontSize: 15, cursor: 'pointer',
 }
 export const secondaryBtn: CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: '#fff', color: '#1847d4',
-  border: '1px solid #cbd5e1', borderRadius: 10, padding: '9px 14px', fontWeight: 750, fontSize: 13, cursor: 'pointer',
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, background: '#fff', color: '#1847d4',
+  border: '2px solid #1847d4', borderRadius: 10, padding: '8px 16px', minHeight: 42, fontWeight: 800, fontSize: 14, cursor: 'pointer',
 }
-export const removeBtn: CSSProperties = { ...secondaryBtn, color: '#be123c', padding: '6px 11px', fontSize: 12 }
+export const removeBtn: CSSProperties = { ...secondaryBtn, color: '#be123c', border: '2px solid #be123c', background: '#fff1f2' }
+/** The one button that moves the candidate forward. */
+export const bigBtn: CSSProperties = { ...primaryBtn, minHeight: 52, padding: '12px 26px', fontSize: 16.5 }
 export const gridStyle: CSSProperties = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(210px,100%),1fr))', gap: 13 }
 export const cardStyle: CSSProperties = { border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, background: '#fbfcff' }
 

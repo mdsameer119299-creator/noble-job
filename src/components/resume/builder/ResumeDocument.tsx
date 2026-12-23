@@ -60,10 +60,13 @@ interface Props {
   onSpare?: (spare: boolean) => void
   /** False for the draft preview beside the form, so only a confirmed resume can be printed. */
   printable?: boolean
+  /** Draft preview only: show where the empty parts will go. Ignored when printable. */
+  guide?: boolean
 }
 
-export function ResumeDocument({ data, template, theme, photo, onPageCount, onSpare, printable = true }: Props) {
-  const variants: Blocks[] = [false, true].map(roomy => buildBlocks(data, template, { roomy, photo }))
+export function ResumeDocument({ data, template, theme, photo, onPageCount, onSpare, printable = true, guide = false }: Props) {
+  const guided = guide && !printable
+  const variants: Blocks[] = [false, true].map(roomy => buildBlocks(data, template, { roomy, photo, guide: guided }))
   const standardRef = useRef<HTMLDivElement>(null)
   const roomyRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
@@ -74,7 +77,7 @@ export function ResumeDocument({ data, template, theme, photo, onPageCount, onSp
     let cancelled = false
     const run = () => {
       if (cancelled || !standardRef.current || !roomyRef.current) return
-      const built = [false, true].map(roomy => buildBlocks(data, template, { roomy, photo }))
+      const built = [false, true].map(roomy => buildBlocks(data, template, { roomy, photo, guide: guided }))
       const next = chooseLayout((scale, roomy, air) => {
         const root = (roomy ? roomyRef : standardRef).current as HTMLDivElement
         root.style.setProperty('--rb-scale', String(scale))
@@ -95,7 +98,7 @@ export function ResumeDocument({ data, template, theme, photo, onPageCount, onSp
     void document.fonts?.ready.then(run)
     document.fonts?.addEventListener('loadingdone', run)
     return () => { cancelled = true; document.fonts?.removeEventListener('loadingdone', run) }
-  }, [data, template, photo])
+  }, [data, template, photo, guided])
 
   // Fit the fixed A4 pages to the available width (phones).
   useLayoutEffect(() => {

@@ -1,9 +1,10 @@
 'use client'
 
-import { useState, type ChangeEvent, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { TEMPLATES, templateInfo, type Photo, type TemplateKey } from '@/lib/resume/builder/templates'
 import { THEMES, resolveTheme, type Theme } from '@/lib/resume/builder/themes'
-import { cardStyle, removeBtn, secondaryBtn } from './fields'
+import { PhotoPicker } from './PhotoPicker'
+import { cardStyle, secondaryBtn } from './fields'
 import './design-panel.css'
 
 interface Props {
@@ -16,32 +17,6 @@ interface Props {
   onPhoto: (photo: Photo | null) => void
   declaration: boolean
   onDeclaration: (value: boolean) => void
-}
-
-const MAX_PHOTO_PX = 900
-
-/** Read and downscale a picture entirely in the browser. */
-function readPhoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file)
-    const image = new Image()
-    const fail = () => { URL.revokeObjectURL(url); reject(new Error('unreadable')) }
-    image.onerror = fail
-    image.onload = () => {
-      const scale = Math.min(1, MAX_PHOTO_PX / Math.max(image.naturalWidth, image.naturalHeight))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
-      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
-      const context = canvas.getContext('2d')
-      if (!context) return fail()
-      context.fillStyle = '#fff'
-      context.fillRect(0, 0, canvas.width, canvas.height)
-      context.drawImage(image, 0, 0, canvas.width, canvas.height)
-      URL.revokeObjectURL(url)
-      resolve(canvas.toDataURL('image/jpeg', 0.9))
-    }
-    image.src = url
-  })
 }
 
 /** Small drawing of each layout in the current colours. */
@@ -65,21 +40,6 @@ export function DesignPanel(props: Props) {
   const { template, colour, photo } = props
   const info = templateInfo(template)
   const theme = resolveTheme(colour, info.defaultTheme)
-  const [error, setError] = useState('')
-
-  async function choose(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
-    setError('')
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return setError('Choose a JPG, PNG or WebP picture.')
-    try {
-      const src = await readPhoto(file)
-      props.onPhoto({ src, shape: photo?.shape ?? 'circle', zoom: 1, focus: 30 })
-    } catch {
-      setError('That picture could not be opened. Try a different file.')
-    }
-  }
 
   return (
     <div style={{ display: 'grid', gap: 12 }}>
@@ -112,43 +72,14 @@ export function DesignPanel(props: Props) {
               onChange={e => props.onColour(e.target.value)} />
             Custom colour
           </label>
-          <button type="button" style={{ ...secondaryBtn, padding: '6px 11px', fontSize: 12 }}
-            disabled={colour === null} onClick={() => props.onColour(null)}>Reset to Default</button>
+          <button type="button" style={{ ...secondaryBtn, ...(colour === null ? { opacity: 0.55, cursor: 'default' } : {}) }}
+            disabled={colour === null} onClick={() => props.onColour(null)}>↺ Reset colour</button>
         </div>
         <p className="dp-hint">Using {colour === null ? `${theme.name} (template default)` : theme.name}. Very light colours are darkened so text stays readable.</p>
       </Group>
 
       <Group title="Photo (optional)">
-        {!info.photo && <p className="dp-hint" style={{ marginTop: 0 }}>The Corporate ATS template leaves the photo off so screening software can read your resume cleanly.</p>}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-          <label className="dp-file">
-            {photo ? 'Change photo' : 'Add photo'}
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={choose} />
-          </label>
-          {photo && <button type="button" style={removeBtn} onClick={() => props.onPhoto(null)}>Remove photo</button>}
-        </div>
-        {photo && (
-          <div style={{ display: 'grid', gap: 9, marginTop: 10 }}>
-            <div role="group" aria-label="Photo shape" style={{ display: 'flex', gap: 8 }}>
-              {(['circle', 'square'] as const).map(shape => (
-                <button key={shape} type="button" className="dp-toggle" aria-pressed={photo.shape === shape}
-                  onClick={() => props.onPhoto({ ...photo, shape })}>
-                  {shape === 'circle' ? 'Circle crop' : 'Square crop'}
-                </button>
-              ))}
-            </div>
-            <label className="dp-range">Zoom
-              <input type="range" min={1} max={2.5} step={0.05} value={photo.zoom}
-                onChange={e => props.onPhoto({ ...photo, zoom: Number(e.target.value) })} />
-            </label>
-            <label className="dp-range">Move up or down
-              <input type="range" min={0} max={100} step={1} value={photo.focus}
-                onChange={e => props.onPhoto({ ...photo, focus: Number(e.target.value) })} />
-            </label>
-          </div>
-        )}
-        {error && <p role="alert" style={{ color: '#be123c', fontSize: 12, margin: '8px 0 0' }}>{error}</p>}
-        <p className="dp-hint">Your photo stays on this device. It is not uploaded.</p>
+        <PhotoPicker photo={photo} onPhoto={props.onPhoto} omitted={!info.photo} />
       </Group>
 
       <label style={{ display: 'flex', gap: 9, alignItems: 'flex-start', fontSize: 12.5, color: '#334155', padding: '0 2px' }}>

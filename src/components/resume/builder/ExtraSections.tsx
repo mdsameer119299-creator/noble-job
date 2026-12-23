@@ -91,7 +91,6 @@ export function ExtraSections({ data, errors, update }: { data: ResumeData; erro
 
   return (
     <>
-      <p style={{ margin: '0 0 10px', fontSize: 12.5, color: '#475569' }}>Everything here is optional. Add what you have, or press Continue to skip.</p>
       <Optional title="Certifications" hint="Certificates and licences you actually hold. One per line." add="+ Add certifications" filled={!!data.certifications.trim()}>
         <WritingField label="Certifications" value={data.certifications} onChange={v => update('certifications', v)} placeholder="e.g. CCC — NIELIT, 2024" />
         {certifications.length > 0 && (
