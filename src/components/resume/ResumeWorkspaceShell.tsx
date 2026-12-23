@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ShieldCheck } from 'lucide-react'
 import { getResumeWorkspaceMode, type ResumeWorkspaceModeKey } from '@/lib/resume/resumeWorkspace'
 import { track, AcqEvent } from '@/lib/analytics/events'
+import { analyticsOptedOut, setAnalyticsOptOut } from '@/lib/resume/analytics/client'
 import { ImproveFlow } from './flows/ImproveFlow'
 import { BuildFlow } from './flows/BuildFlow'
 import { TailorFlow } from './flows/TailorFlow'
@@ -72,7 +73,10 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
           // The builder is live, so this is a privacy statement rather than a "coming soon" notice.
           <div role="note" style={{ ...notice, background: '#f0f5ff', border: '1px solid #dbe4ff' }}>
             <ShieldCheck size={18} color="#1847d4" aria-hidden style={{ flex: 'none' }} />
-            <p style={{ margin: 0, color: '#1e3a5f', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
+            <div>
+              <p style={{ margin: 0, color: '#1e3a5f', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
+              <StatsChoice />
+            </div>
           </div>
         ) : (
           /* Honest pre-engine boundary */
@@ -88,6 +92,21 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
           <Link href="/" style={secondaryLink}>Back to Noble Job home</Link>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Privacy link and the off switch for anonymous builder statistics. */
+function StatsChoice() {
+  const [off, setOff] = useState(false)
+  useEffect(() => { setOff(analyticsOptedOut()) }, [])
+  return (
+    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginTop: 8, fontSize: 12.5 }}>
+      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#334155' }}>
+        <input type="checkbox" checked={off} onChange={e => { setAnalyticsOptOut(e.target.checked); setOff(e.target.checked) }} />
+        Don’t record my usage statistics
+      </label>
+      <Link href="/privacy-policy" style={{ color: '#1847d4', fontWeight: 700 }}>Privacy Policy</Link>
     </div>
   )
 }
