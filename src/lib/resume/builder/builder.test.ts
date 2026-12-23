@@ -72,17 +72,19 @@ test('education is ordered highest first and formatted', () => {
 })
 test('objective uses only entered facts and has no placeholders', () => {
   const bare = generateObjective(person({ education: [edu({ level: 'secondary', board: 'CBSE', year: '2025' })] }), 2026)
-  assert.equal(bare, 'Seeking an entry-level opportunity as an Office Assistant. Completed Class X (CBSE).')
+  assert.match(bare, /^To obtain a position as an Office Assistant where I can learn, develop professionally/)
+  assert.ok(!/Class X|CBSE/.test(bare), bare)
   assert.equal(generateObjective(emptyResume()), '')
   for (const word of ['undefined', 'null', '[', 'motivated', 'hardworking']) assert.ok(!bare.toLowerCase().includes(word))
 })
 test('future passing year reads as pursuing', () => {
   const text = generateObjective(person({ education: [edu({ level: 'graduation', degree: 'B.A.', year: '2028' })] }), 2026)
-  assert.match(text, /Currently pursuing B\.A\./)
+  assert.match(text, /^Currently pursuing my B\.A\., I am/)
 })
-test('abbreviated degrees keep their full stop before the institution', () => {
+test('abbreviated degrees keep their full stop, and the college stays in Education', () => {
   const text = generateObjective(person({ education: [edu({ level: 'graduation', degree: 'B.A.', university: 'Patna University' })] }), 2026)
-  assert.match(text, /B\.A\. \(Patna University\)\./)
+  assert.match(text, /^Having completed my B\.A\., I am/)
+  assert.ok(!text.includes('Patna'), text)
 })
 test('heading depends on real experience', () => {
   assert.equal(summaryHeading(person({ experience: [emptyExperience()] })), 'Career Objective')

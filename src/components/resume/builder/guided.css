@@ -51,3 +51,9 @@
 .rb-tick-now { color: #be123c; font-weight: 800; }
 @media (min-width: 1000px) { .rb-workspace .rb-see-final { display: none !important; } }
 .rb-workspace [data-testid='page-count'] { scroll-margin-top: 172px; }
+.rb-style {
+  min-height: 42px; padding: 8px 16px; border: 2px solid #94a3b8; border-radius: 999px; background: #fff; color: #334155;
+  font: inherit; font-size: 14px; font-weight: 800; cursor: pointer;
+}
+.rb-style[aria-pressed='true'] { border-color: #1847d4; background: #1847d4; color: #fff; }
+.rb-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

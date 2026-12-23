@@ -42,7 +42,7 @@ function stepHelp(step: number, fresher: boolean): string {
       : 'Press “+ Add work experience”, then fill one box for each job you have done.',
     'Tap the skills you really have. You can also type your own and press Enter.',
     'Everything here is optional. If none of it applies to you, just press the blue Next button.',
-    'We wrote a short introduction for you. Keep it or change it, then press the blue button.',
+    `We have written this part for you. Press “Write my ${fresher ? 'objective' : 'summary'}” for a different one, or change any word. Then press “Show my finished resume”.`,
   ][step]
 }
 

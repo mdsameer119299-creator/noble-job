@@ -1,25 +1,24 @@
 /**
- * Career objective and professional summary wordings, built only from entered facts.
- * Several wordings are offered; the candidate picks one, edits it or writes their own.
+ * Career objective and professional summary writer. It runs on the device, without any AI service.
+ * Facts come only from what was entered; the rest states what the candidate wants to do, never a claim about them.
+ * Several wordings are offered in three styles; the candidate picks one, edits it or writes their own.
  */
-import { educationView, filledEntries, filledExperience, filledProjects, orderedEducation, primaryKind, splitLines, summaryHeading } from './content'
+import { educationView, filledEntries, filledExperience, orderedEducation, primaryKind, splitLines, summaryHeading } from './content'
 import { durationWords, parseDate, totalExperience } from './duration'
 import { skillNames } from './entries'
 import { latestFirst, roleFor, toPresent } from './generate'
 import type { ExperienceRecord, ResumeData } from './model'
+import { aimOf, industryInSentence, joinNatural, strengthsOf } from './phrases'
 import { classifyRole, roleByKey, seniorityOf } from './roles'
 
 export { primaryKind, summaryHeading }
 
 const t = (s: string) => s.trim()
 
-function joinNatural(items: string[]): string {
-  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`
-}
-
 function article(word: string): string {
-  if (/^[FHLMNRSX][A-Z]\b/.test(word) || /^(MBA|MCA)\b/.test(word)) return 'an'
-  if (/^(uni|use|eu)/i.test(word)) return 'a'
+  // Letters said one by one: "an HR Executive", "an M.Com", but "a UI Designer".
+  if (/^[FHLMNRSX](\.|[A-Z]{1,3}\b)/.test(word)) return 'an'
+  if (/^U[A-Z]/.test(word) || /^(uni|use|eu)/i.test(word)) return 'a'
   return /^[aeiou]/i.test(word) ? 'an' : 'a'
 }
 const a = (word: string) => `${article(word)} ${word}`
@@ -28,20 +27,12 @@ const bare = (s: string) => t(s).replace(/\.$/, '')
 const firm = (s: string) => (/\b(Ltd|Co|Inc)\.$/i.test(t(s)) ? t(s) : bare(s))
 const sentence = (s: string) => `${s.replace(/\.$/, '')}.`
 
+/** A qualification above school level. School results have their own section and add little to an objective. */
 function qualification(data: ResumeData, currentYear: number) {
   const top = orderedEducation(data)[0]
-  if (!top) return null
+  if (!top || top.level === 'secondary' || top.level === 'senior') return null
   const title = educationView(top, currentYear).title.replace(' — ', ' in ')
-  if (!title) return null
-  const from = t(top.college) || t(top.university) || t(top.institute) || t(top.schoolName) || t(top.board)
-  const year = Number(top.year) || 0
-  return {
-    title,
-    text: `${title}${from ? ` (${bare(from)})` : ''}`,
-    pursuing: year > currentYear,
-    school: top.level === 'secondary' || top.level === 'senior',
-    subject: t(top.specialisation) || t(top.stream),
-  }
+  return title ? { title, pursuing: Number(top.year) > currentYear } : null
 }
 
 /** "from Developer to Team Lead" when dated jobs show a step up. */
@@ -91,144 +82,158 @@ function activities(jobs: ExperienceRecord[]): string {
 }
 
 function inIndustry(value: string): string {
-  const name = t(value).replace(/\s+industry\.?$/i, '')
+  const name = industryInSentence(t(value)).replace(/\s+industry\.?$/i, '')
   if (!name) return ''
   return /sector$/i.test(name) ? `in the ${name}` : `in the ${name} industry`
 }
 
-const clean = (drafts: string[][]) => [...new Set(drafts.map(parts => parts.filter(Boolean).join(' ').replace(/\.\.(?!\.)/g, '.')))]
+const tidy = (parts: string[]) => parts.filter(Boolean).join(' ').replace(/\s+/g, ' ').replace(/\.\.(?!\.)/g, '.')
 const upper = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : '')
-const spaced = (...parts: string[]) => parts.filter(Boolean).join(' ')
 
-/** Wordings for a career objective. For experienced candidates they state an aim, never "entry-level". */
-export function objectiveOptions(data: ResumeData, now = new Date()): string[] {
+export interface WordingGroup { label: 'Professional' | 'Simple English' | 'Short'; options: string[] }
+
+/** Three styles, without repeating a wording. */
+function styles(professional: string[][], simple: string[][], short: string[][]): WordingGroup[] {
+  const seen = new Set<string>()
+  const pick = (drafts: string[][]) => drafts.map(tidy).filter(text => text && !seen.has(text) && !!seen.add(text))
+  return [
+    { label: 'Professional', options: pick(professional) },
+    { label: 'Simple English', options: pick(simple) },
+    { label: 'Short', options: pick(short) },
+  ]
+}
+const flat = (groups: WordingGroup[]) => groups.flatMap(g => g.options)
+
+/** Career objectives. For experienced candidates they build on their work, never "begin my career". */
+export function objectiveGroups(data: ResumeData, now = new Date()): WordingGroup[] {
   const jobs = latestFirst(filledExperience(data))
   const role = t(data.targetRole) || t(jobs.find(r => t(r.title))?.title ?? '')
   if (!role) return []
-  const skills = skillNames(data.skills).slice(0, 4)
-  const skillText = joinNatural(skills)
-  const edu = qualification(data, now.getFullYear())
   const family = roleByKey(classifyRole(role))
-  const field = family.field
-  const where = inIndustry(data.industry)
-  const study = edu ? (edu.pursuing ? `Currently pursuing ${edu.text}.` : `Completed ${edu.text}.`) : ''
+  const aim = aimOf(family.key)
+  const { mine, know, helps } = strengthsOf(skillNames(data.skills), family.skills)
+  const where = inIndustry(data.industry) && ` ${inIndustry(data.industry)}`
+  const post = a(role)
 
   if (primaryKind(data) === 'summary') {
-    const know = skills.length ? `Keen to use my skills in ${skillText}.` : ''
-    return clean([
-      [sentence(spaced(`To take up a position as ${a(role)}`, where, 'and put my experience to good use')), know],
-      [sentence(spaced(`Looking for a role as ${a(role)}`, where, 'where I can take on more responsibility')), know],
-      [sentence(`To grow as ${a(role)}${field ? ` by building further on my work in ${field}` : ''}`), study],
-      [sentence(spaced(`Seeking to contribute as ${a(role)}`, where)), skills.length ? `Brings skills in ${skillText}.` : ''],
-      [sentence(`To bring practical experience to a ${role} role and keep learning`), study],
-      [sentence(spaced(`Aiming for a long-term role as ${a(role)}`, where)), know],
+    return styles([
+      [`To take up a position as ${post}${where} where my work experience can add real value.`, `I aim to use ${mine} to ${aim}, and to take on greater responsibility as the organisation grows.`],
+      [`Seeking to continue my career as ${post} in an organisation that values quality and commitment.`, `I would bring practical experience and work steadily to ${aim}.`],
+      [`Looking for a responsible role as ${post}${where} that makes full use of my experience.`, `My goal is to ${aim} while I keep developing professionally.`],
+    ], [
+      [`I want to work in your organisation as ${post} and put my experience to good use.`, `I will use ${know} to ${aim}, and I am ready to take more responsibility.`],
+      [`I am looking for a long-term job as ${post}${where}.`, `I want to use my work experience to ${aim}, keep improving my skills and grow with the organisation.`],
+      [`My aim is to join a good organisation as ${post} and do my work with care.`, helps(aim)],
+    ], [
+      [`To work as ${post}${where}, use my practical experience and ${aim}.`],
+      [`Seeking a role as ${post} with greater responsibility, where I can use ${know} and grow with the organisation.`],
+      [`To bring my work experience to a growing organisation as ${post} and ${aim}.`],
     ])
   }
 
-  const aim = where ? ` ${where}` : ''
-  const internship = filledEntries(data.internships)[0]
-  const trained = internship && t(internship.title)
-    ? sentence(`Completed an internship as ${t(internship.title)}${t(internship.organisation) ? ` at ${bare(internship.organisation)}` : ''}`)
+  const edu = qualification(data, now.getFullYear())
+  const study = edu ? `${edu.pursuing ? 'Currently pursuing' : 'Having completed'} my ${edu.title}, ` : ''
+  const internship = filledEntries(data.internships).find(e => t(e.title))
+  const trained = internship
+    ? `${/intern|trainee|apprentice/i.test(internship.title) ? 'Having worked as' : 'Having completed an internship as'} ${a(t(internship.title))}${t(internship.organisation) ? ` at ${bare(internship.organisation)}` : ''}, `
     : ''
-  const project = t(filledProjects(data)[0]?.name ?? '')
-  const projectLine = project ? sentence(`Project work includes ${bare(project)}`) : ''
-  return clean([
-    [`Seeking an entry-level opportunity as ${a(role)}${aim}.`, study, skills.length ? `Skills include ${skillText}.` : ''],
-    [
-      edu ? sentence(`${edu.text} ${edu.pursuing ? 'student' : edu.school ? 'pass candidate' : 'graduate'} looking to begin a career as ${a(role)}${aim}`)
-        : sentence(`Looking to begin a career as ${a(role)}${aim}`),
-      skills.length ? `Brings skills in ${skillText} and is ready to learn on the job.` : 'Ready to learn on the job.',
-    ],
-    [
-      sentence(`Career objective: to start as ${a(role)}${aim}${field ? ` and build practical experience in ${field}` : ''}`),
-      study, skills.length ? `Keen to apply skills in ${skillText}.` : '',
-    ],
-    [
-      sentence(`To begin as ${a(role)}${aim}, learn the day-to-day work thoroughly and take on responsibility step by step`),
-      study, trained, skills.length ? `Comfortable with ${skillText}.` : '',
-    ],
-    [
-      sentence(`Looking for a first opportunity as ${a(role)}${aim}`), study, trained || projectLine,
-      skills.length ? `Able to contribute with ${skillText}.` : 'Willing to learn and follow instructions carefully.',
-    ],
-    [
-      sentence(`Aspiring ${role}${aim} seeking a place to learn and contribute`), study, projectLine,
-      skills.length ? `Developing skills in ${skillText}.` : '',
-    ],
+  const aiming = [`To obtain a position as ${post}${where} where I can learn, develop professionally and contribute to the growth of the organisation.`, helps(aim)]
+  const starting = [`${study}I am seeking an opportunity to begin my career as ${post} in a reputed organisation.`, `I will bring ${mine} to the role and work sincerely to ${aim}.`]
+
+  return styles([
+    ...(trained ? [[`${trained}I am now ready to take up a role as ${post}${where}.`, `I would like to build on that experience and use ${mine} to ${aim}.`]] : []),
+    // A degree is worth opening with; without one the job itself comes first.
+    ...(study ? [starting, aiming] : [aiming, starting]),
+    [`Seeking a responsible role as ${post}${where} that offers practical experience and steady professional growth.`, `I would use ${know} to ${aim} and add value to the team.`],
+    [`To build a long-term career${family.field ? ` in ${family.field}` : ''}, starting as ${post} in an organisation that values learning and commitment.`, `I am ready to take full responsibility for my work and ${aim}.`],
+  ], [
+    [`I want to work in your organisation as ${post} and show my abilities through sincere work.`, `I will use ${know} to ${aim}, and I am always ready to learn.`],
+    [`${study}I want to start my career as ${post}${where}.`, `I will work honestly, learn from my seniors and do my best to ${aim}.`],
+    [`I am looking for a chance to work as ${post} and prove myself.`, `I am ready to take responsibility and follow guidance, and I would like to put ${mine} to good use.`],
+    [`My aim is to join a good organisation as ${post}, do my work with care and grow step by step.`, helps(aim)],
+  ], [
+    [`To begin my career as ${post}${where}, apply ${know} and grow with the organisation.`],
+    [`Seeking a position as ${post} where I can learn, contribute and ${aim}.`],
+    [`${study}I am looking for a role as ${post} where I can learn quickly and contribute sincerely.`],
+    [`To work as ${post} in a growing organisation and ${aim} through sincere effort.`],
   ])
 }
 
-/** Wordings for a professional summary. Empty until there is at least one job. */
-export function professionalOptions(data: ResumeData, now = new Date()): string[] {
-  const role = t(data.targetRole)
+/** Professional summaries. Empty until there is at least one job. */
+export function professionalGroups(data: ResumeData, now = new Date()): WordingGroup[] {
   const jobs = latestFirst(filledExperience(data))
   if (!jobs.length) return []
   const titled = jobs.filter(r => t(r.title))
-  const skills = skillNames(data.skills).slice(0, 4)
-  const skillText = joinNatural(skills)
-  const edu = qualification(data, now.getFullYear())
+  const latest = titled[0]
+  const headline = latest ? t(latest.title) : 'Professional'
+  const role = t(data.targetRole)
+  const moving = !!role && role.toLowerCase() !== headline.toLowerCase()
+  const family = roleByKey(classifyRole(role || headline))
+  const aim = aimOf(family.key)
+  const { mine, know, tools, soft, sentence: skilled } = strengthsOf(skillNames(data.skills), family.skills)
 
   const total = totalExperience(data.experience, now)
   // A total that leaves jobs out would understate it, so none is stated.
   const length = total.unknown ? '' : durationWords(total.months, total.approximate)
-  const latest = titled[0]
-  const headline = latest ? t(latest.title) : 'Professional'
+  const experience = `${length ? `${length} of` : 'practical'} experience`
   const fields = [...new Set(titled.map(r => roleFor(r, data).field).filter(Boolean))]
-  const area = fields.length ? joinNatural(fields.slice(0, 2)) : ''
-  const inArea = area ? ` in ${area}` : ''
-  const where = inIndustry(data.industry || latest?.industry || '')
-  const inWhere = where ? ` ${where}` : ''
+  const area = joinNatural(fields.slice(0, 2))
+  const industry = inIndustry(data.industry || latest?.industry || '')
+  const setting = `${area ? ` in ${area}` : ''}${industry ? ` ${area ? industry.replace(/^in /, 'within ') : industry}` : ''}`
   const at = (r: ExperienceRecord) => (t(r.company) ? ` at ${firm(r.company)}` : '')
-  const previous = titled[1]
-  // The headline already names the latest title, so only the employer is added here.
-  const earlier = previous && (previous.title !== latest?.title || previous.company !== latest?.company)
-    ? `previously ${t(previous.title)}${at(previous)}` : ''
-  const current = latest && t(latest.company) ? `${latest.current ? 'Currently' : 'Most recently'} with ${firm(latest.company)}` : ''
-  const history = [current, earlier].filter(Boolean).join(', ')
-  const climbed = progression(jobs)
-  const holds = edu ? `${edu.pursuing ? 'Currently pursuing' : 'Holds'} ${edu.text}.` : ''
-  const goal = !role ? ''
-    : role === headline ? 'Looking to bring this experience to a new role.' : `Seeking to contribute as ${a(role)}.`
-  const done = activities(jobs)
-  const roles = [...new Set(titled.map(r => t(r.title)))].slice(0, 3)
-  const level = t(data.careerLevel)
-  const ranked = level && level !== 'Fresher' && !/senior|junior|lead|manager|director|head|trainee/i.test(headline)
-    && ['Junior', 'Mid-Level', 'Senior'].includes(level) ? `${level} ` : ''
 
-  return clean([
+  const employer = latest && t(latest.company) ? `${latest.current ? 'currently' : 'most recently'} with ${firm(latest.company)}` : ''
+  const previous = titled[1]
+  // The headline already names the latest title, so an earlier job is worth adding only when it differs.
+  const earlier = previous && (previous.title !== latest?.title || previous.company !== latest?.company)
+    ? sentence(`Previously worked as ${a(t(previous.title))}${at(previous)}`) : ''
+  const climbed = progression(jobs)
+  const path = climbed ? `Progressed ${climbed}.` : earlier
+  const edu = qualification(data, now.getFullYear())
+  const holds = edu ? `${edu.pursuing ? 'Currently pursuing' : 'Holds'} ${a(edu.title)}.` : ''
+  const done = activities(jobs)
+  const goal = moving ? `Now seeking a role as ${a(role)} to ${aim} and take on greater responsibility.`
+    : `Now seeking a new opportunity to ${aim} and take on greater responsibility.`
+  const target = moving ? `as ${a(role)}` : 'in this field'
+
+  return styles([
+    [sentence(`${headline} with ${experience}${setting}${employer ? `, ${employer}` : ''}`), path, skilled, holds, goal],
     [
-      `${headline} with ${length ? `${length} of` : 'professional'} experience${inArea}${inWhere}.`,
-      climbed ? `Progressed ${climbed}.` : '', history ? sentence(upper(history)) : '', holds,
-      skills.length ? `Skilled in ${skillText}.` : '', goal,
+      sentence(`${headline} with ${experience}${setting}${done ? `, including ${done}` : ''}`),
+      skilled, employer && !done ? sentence(upper(employer)) : '', moving ? `Looking to contribute as ${a(role)} and ${aim}.` : `Looking to ${aim} in a growing organisation.`,
     ],
     [
-      `Professional with ${length ? `${length} of ` : ''}experience${inWhere}${roles.length ? `, including work as ${joinNatural(roles)}` : ''}.`,
-      climbed ? `Career has progressed ${climbed}.` : '',
-      skills.length ? `Key skills: ${skills.join(', ')}.` : '', holds,
-      role ? `Now looking for the next step as ${a(role)}.` : '',
+      moving ? `${headline} looking to move forward as ${a(role)}.` : `${headline} looking for the next step with greater responsibility.`,
+      sentence(`Brings ${experience}${setting}${tools || soft ? `, along with ${tools ? `skills in ${tools}` : `strengths in ${soft}`}` : ''}`),
+      done ? `Daily work has included ${done}.` : path, holds,
     ],
     [
-      role && role !== headline ? `${headline} seeking a role as ${a(role)}.` : `${headline} looking to take on further responsibility.`,
-      `Brings ${length ? `${length} of` : 'practical'} experience${inArea}${latest && t(latest.company) ? `, most recently${at(latest)}` : ''}.`,
-      skills.length ? `Strengths include ${skillText}.` : '', holds,
+      sentence(`${area ? `${upper(area)} professional` : 'Working professional'}${industry ? ` ${industry}` : ''}${length ? ` with ${length} of experience` : ''}${employer ? `, ${employer}` : ''}`),
+      skilled, holds, `Aims to ${aim} while continuing to grow professionally.`,
+    ],
+  ], [
+    [
+      sentence(`I have ${length ? `${length} of work` : 'practical work'} experience${latest ? `, most recently as ${a(headline)}${at(latest)}` : ''}`),
+      done ? `My work has included ${done}.` : '', `I want to work in your organisation ${moving ? target : ''} and use ${know} to ${aim}.`,
     ],
     [
-      `${ranked}${headline} with hands-on experience${inArea}${inWhere}.`,
-      done ? `Day-to-day work has included ${done}.` : '',
-      length ? `Total experience: ${length}.` : '', skills.length ? `Works with ${skillText}.` : '', goal,
+      latest ? `I am ${a(headline)} with ${experience}${setting}.` : `I have ${experience}${setting}.`,
+      `I am ready to take responsibility, learn new methods and ${aim}.`, tools || soft ? `I would like to put ${mine} to good use.` : '',
     ],
     [
-      done ? `Experienced in ${done}.` : `Experienced ${headline}${inWhere}.`,
-      length ? `Has ${length} of experience as ${joinNatural(roles) || 'a professional'}.` : (roles.length ? `Has worked as ${joinNatural(roles)}.` : ''),
-      skills.length ? `Familiar with ${skillText}.` : '', holds,
+      `I am looking for a good long-term job ${target}, where I can use my ${experience}.`,
+      `I will do my work with care and do my best to ${aim}.`,
     ],
-    [
-      sentence(`${area ? `${upper(area)} professional` : 'Working professional'}${inWhere}${length ? ` with ${length} of experience` : ''}`),
-      history ? sentence(upper(history)) : '', done ? `Responsibilities have included ${done}.` : '',
-      role ? `Interested in ${a(role)} position where this experience is useful.` : '',
-    ],
+  ], [
+    [sentence(`${headline} with ${experience}${setting}${tools || soft ? `, ${tools ? `skilled in ${tools}` : `with strengths in ${soft}`}` : ''}`)],
+    [moving ? `${headline} seeking a role as ${a(role)} to ${aim}.` : `${headline} seeking a new opportunity to ${aim}.`],
+    [`${headline} with ${experience}, looking to ${tools || soft ? `apply skills in ${tools || soft} ${target}` : `contribute ${target}`}.`],
   ])
 }
+
+/** Every wording, the best general one first. */
+export const objectiveOptions = (data: ResumeData, now = new Date()): string[] => flat(objectiveGroups(data, now))
+export const professionalOptions = (data: ResumeData, now = new Date()): string[] => flat(professionalGroups(data, now))
 
 export const summaryOptions = (data: ResumeData, now = new Date()): string[] =>
   primaryKind(data) === 'summary' ? professionalOptions(data, now) : objectiveOptions(data, now)
