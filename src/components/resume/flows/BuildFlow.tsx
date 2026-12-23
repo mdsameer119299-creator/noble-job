@@ -67,8 +67,8 @@ function makeSummary(data: ResumeData, skills: string[]) {
 
 function contentLines(value: string) {
   return value
-    .split(/\\n|;|•/g)
-    .map(line => line.trim().replace(/^[-*]\\s*/, ''))
+    .split(/\n|;|•/g)
+    .map(line => line.trim().replace(/^[-*]\s*/, ''))
     .filter(Boolean)
 }
 
