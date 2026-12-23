@@ -1,7 +1,8 @@
 'use client'
 
 /** Suggested content. Nothing here is on the resume until the candidate ticks, adds or chooses it. */
-import { splitLines, splitList } from '@/lib/resume/builder/content'
+import { useState } from 'react'
+import { splitLines } from '@/lib/resume/builder/content'
 import { achievementPrompts, normaliseLine, toPresent } from '@/lib/resume/builder/generate'
 import type { ExperienceRecord, ProjectRecord } from '@/lib/resume/builder/model'
 import { cardStyle, secondaryBtn } from './fields'
@@ -53,34 +54,6 @@ export function AchievementPrompts({ title }: { title: string }) {
   )
 }
 
-export function SkillChips({ value, suggested, onChange }: { value: string; suggested: string[]; onChange: (skills: string) => void }) {
-  const current = splitList(value)
-  return (
-    <div data-testid="skill-suggestions" style={{ display: 'grid', gap: 8 }}>
-      {current.length > 0 && (
-        <div style={wrap}>
-          {current.map(skill => (
-            <button key={skill} type="button" style={{ ...chip, color: '#0d1f4e', background: '#f0f5ff' }} aria-label={`Remove skill ${skill}`}
-              onClick={() => onChange(current.filter(s => s !== skill).join(', '))}>{skill} ×</button>
-          ))}
-        </div>
-      )}
-      {suggested.length > 0 && (
-        <div style={box}>
-          <p style={heading}>Suggested skills and keywords</p>
-          <p style={note}>Add only the ones you actually have.</p>
-          <div style={wrap}>
-            {suggested.map(skill => (
-              <button key={skill} type="button" style={chip} aria-label={`Add skill ${skill}`}
-                onClick={() => onChange([...current, skill].join(', '))}>+ {skill}</button>
-            ))}
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
 export function ProjectIdeas({ ideas, onAdd }: { ideas: string[]; onAdd: (project: Pick<ProjectRecord, 'name'>) => void }) {
   if (!ideas.length) return null
   return (
@@ -99,22 +72,58 @@ export function ProjectIdeas({ ideas, onAdd }: { ideas: string[]; onAdd: (projec
   )
 }
 
-export function SummaryChoices({ options, value, onChoose }: { options: string[]; value: string; onChoose: (text: string) => void }) {
+const PER_PAGE = 3
+
+/**
+ * Three wordings at a time. `auto` marks the section that leads the resume, where the first draft is used
+ * until another is chosen.
+ */
+export function SummaryChoices({ kind, options, value, auto, onChoose }: {
+  kind: 'summary' | 'objective'; options: string[]; value: string; auto: boolean; onChoose: (text: string) => void
+}) {
+  const [page, setPage] = useState(0)
   if (!options.length) return null
-  const using = value.trim() || options[0]
+  const pages = Math.ceil(options.length / PER_PAGE)
+  const start = (page % pages) * PER_PAGE
+  // The last page borrows from the first so there are always three to compare.
+  const shown = Array.from({ length: Math.min(PER_PAGE, options.length) }, (_, i) => options[(start + i) % options.length])
+  const using = value.trim() || (auto ? options[0] : '')
+
   return (
-    <div data-testid="summary-options" style={{ display: 'grid', gap: 8 }}>
-      {options.map((text, i) => {
+    <div data-testid={`${kind}-options`} style={{ display: 'grid', gap: 8 }}>
+      {shown.map(text => {
         const chosen = using === text
         return (
           <div key={text} style={{ ...cardStyle, background: chosen ? '#f0f5ff' : '#fff', borderColor: chosen ? '#1847d4' : '#e2e8f0' }}>
             <p style={{ margin: '0 0 8px', fontSize: 13, color: '#0d1f4e', overflowWrap: 'anywhere' }}>{text}</p>
-            <button type="button" style={chip} aria-pressed={chosen} onClick={() => onChoose(i ? text : '')}>
-              {chosen ? '✓ On your resume' : 'Use this wording'}
-            </button>
+            <div style={wrap}>
+              <button type="button" style={chip} aria-pressed={chosen} onClick={() => onChoose(auto && text === options[0] ? '' : text)}>
+                {chosen ? '✓ On your resume' : 'Use this wording'}
+              </button>
+              <button type="button" style={chip} onClick={() => onChoose(text)}>Edit this wording</button>
+            </div>
           </div>
         )
       })}
+      {pages > 1 && (
+        <button type="button" style={{ ...chip, justifySelf: 'start' }} onClick={() => setPage(p => (p + 1) % pages)}>
+          ↻ Show different wordings ({(page % pages) + 1} of {pages})
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** Sentences with blanks the candidate fills in. Never added as they stand to a finished resume. */
+export function AchievementStarters({ starters, onAdd }: { starters: string[]; onAdd: (line: string) => void }) {
+  if (!starters.length) return null
+  return (
+    <div data-testid="achievement-starters" style={box}>
+      <p style={heading}>Achievement starters</p>
+      <p style={note}>Add one only if it happened, then replace each ___ with your own figure or detail.</p>
+      <div style={wrap}>
+        {starters.map(line => <button key={line} type="button" style={{ ...chip, textAlign: 'left' }} onClick={() => onAdd(line)}>+ {line}</button>)}
+      </div>
     </div>
   )
 }

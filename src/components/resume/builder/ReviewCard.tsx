@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { missingInfo, repeatedLines } from '@/lib/resume/builder/generate'
 import type { ResumeData } from '@/lib/resume/builder/model'
-import { summaryText } from '@/lib/resume/builder/summary'
+import { objectiveText, primaryKind, professionalText } from '@/lib/resume/builder/summary'
 import { cardStyle, inputStyle } from './fields'
 
 export function ReviewCard({ data, approved, onApprove, onSummary }: {
@@ -13,6 +13,7 @@ export function ReviewCard({ data, approved, onApprove, onSummary }: {
   const [draft, setDraft] = useState<string | null>(null)
   const notes = missingInfo(data)
   const repeats = repeatedLines(data)
+  const kind = primaryKind(data)
   return (
     <div data-testid="review-card" style={{ ...cardStyle, background: '#fff' }}>
       <h3 style={{ margin: '0 0 8px', fontSize: 15, color: '#0d1f4e' }}>Check before you download</h3>
@@ -27,8 +28,8 @@ export function ReviewCard({ data, approved, onApprove, onSummary }: {
         </ul>
       )}
       <label style={{ display: 'block', fontSize: 12.5, fontWeight: 750, color: '#334155' }}>
-        Summary on your resume
-        <textarea style={{ ...inputStyle, minHeight: 112, resize: 'vertical', marginTop: 5, fontWeight: 400 }} value={draft ?? summaryText(data)}
+        {kind === 'summary' ? 'Professional summary' : 'Career objective'} on your resume
+        <textarea style={{ ...inputStyle, minHeight: 112, resize: 'vertical', marginTop: 5, fontWeight: 400 }} value={draft ?? (kind === 'summary' ? professionalText(data) : objectiveText(data))}
           onChange={e => { setDraft(e.target.value); onSummary(e.target.value) }} />
       </label>
       <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 10, fontSize: 13, color: '#0d1f4e', fontWeight: 700 }}>
