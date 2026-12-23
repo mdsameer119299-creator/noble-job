@@ -107,6 +107,31 @@ export function HeroSection() {
                 </Link>
 
                 <Link
+                  href="/resume/build"
+                  className="no-underline"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    background: 'linear-gradient(135deg,#f59e0b,#f07020)',
+                    color: '#fff',
+                    padding: '14px 22px',
+                    borderRadius: 12,
+                    fontFamily: '"DM Sans", sans-serif',
+                    fontSize: 16,
+                    fontWeight: 900,
+                    border: '2px solid rgba(255,255,255,.8)',
+                    boxShadow: '0 5px 20px rgba(240,112,32,.38)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  <svg fill="currentColor" viewBox="0 0 24 24" width={19} height={19} aria-hidden="true">
+                    <path d="M6 2h9l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm8 1.5V8h4.5M8 12h8M8 16h8" />
+                  </svg>
+                  Free Resume Builder
+                </Link>
+
+                <Link
                   href="/auth?role=candidate&tab=register"
                   className="no-underline"
                   style={{
