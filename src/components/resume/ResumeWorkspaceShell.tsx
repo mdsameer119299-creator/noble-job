@@ -1,7 +1,8 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ShieldCheck } from 'lucide-react'
 import { getResumeWorkspaceMode, type ResumeWorkspaceModeKey } from '@/lib/resume/resumeWorkspace'
 import { track, AcqEvent } from '@/lib/analytics/events'
 import { ImproveFlow } from './flows/ImproveFlow'
@@ -20,6 +21,8 @@ import { TailorFlow } from './flows/TailorFlow'
  */
 export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey }) {
   const cfg = getResumeWorkspaceMode(mode)
+  const [preview, setPreview] = useState(false)
+  const onPreviewChange = useCallback((value: boolean) => setPreview(value), [])
   useEffect(() => {
     if (cfg) track(AcqEvent.RESUME_WORKSPACE_VIEWED, { mode })
   }, [mode, cfg])
@@ -28,7 +31,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
 
   return (
     <div style={{ background: '#f8faff', minHeight: '100vh' }}>
-      <div className="wrap" style={{ maxWidth: 780, margin: '0 auto', paddingTop: 24, paddingBottom: 64 }}>
+      <div className="wrap" style={{ maxWidth: preview ? 1180 : 780, margin: '0 auto', paddingTop: 24, paddingBottom: 64 }}>
         {/* Back navigation */}
         <nav aria-label="Breadcrumb" style={{ marginBottom: 18 }}>
           <Link href="/" style={backLink} aria-label="Back to Noble Job home">← Noble Job</Link>
@@ -47,7 +50,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
         </header>
 
         {/* Step indicator */}
-        <StepIndicator steps={cfg.steps} current={0} live={mode === 'build'} />
+        <StepIndicator steps={cfg.steps} current={preview ? 1 : 0} live={mode === 'build'} />
 
         {/* Explanation */}
         <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.7, margin: '18px 0 14px' }}>{cfg.explanation}</p>
@@ -61,15 +64,23 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
         {/* Entry-flow slot */}
         <section aria-label={`${cfg.title} — get started`}>
           {cfg.entryFlow === 'improve' && <ImproveFlow />}
-          {cfg.entryFlow === 'build' && <BuildFlow />}
+          {cfg.entryFlow === 'build' && <BuildFlow onPreviewChange={onPreviewChange} />}
           {cfg.entryFlow === 'tailor' && <TailorFlow />}
         </section>
 
-        {/* Honest pre-engine boundary */}
-        <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 22, padding: '13px 15px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12 }}>
-          <span aria-hidden style={{ fontSize: 15 }}>🚧</span>
-          <p style={{ margin: 0, color: '#92400e', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
-        </div>
+        {mode === 'build' ? (
+          // The builder is live, so this is a privacy statement rather than a "coming soon" notice.
+          <div role="note" style={{ ...notice, background: '#f0f5ff', border: '1px solid #dbe4ff' }}>
+            <ShieldCheck size={18} color="#1847d4" aria-hidden style={{ flex: 'none' }} />
+            <p style={{ margin: 0, color: '#1e3a5f', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
+          </div>
+        ) : (
+          /* Honest pre-engine boundary */
+          <div style={{ ...notice, background: '#fffbeb', border: '1px solid #fde68a' }}>
+            <span aria-hidden style={{ fontSize: 15 }}>🚧</span>
+            <p style={{ margin: 0, color: '#92400e', fontSize: 12.8, lineHeight: 1.6 }}>{cfg.futureNote}</p>
+          </div>
+        )}
 
         {/* Consistent secondary nav — never a dead end */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 24 }}>
@@ -125,5 +136,6 @@ function StepIndicator({ steps, current, live }: { steps: readonly string[]; cur
   )
 }
 
+const notice = { display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 22, padding: '13px 15px', borderRadius: 12 } as const
 const backLink = { color: '#1847d4', fontWeight: 700, fontSize: 13.5, textDecoration: 'none' } as const
 const secondaryLink = { color: '#1847d4', fontWeight: 700, fontSize: 13.5, textDecoration: 'none' } as const
