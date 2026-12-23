@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { track, AcqEvent } from '@/lib/analytics/events'
 
 type ResumeData = {
@@ -41,7 +41,7 @@ const secondaryBtn = {
   borderRadius: 10, padding: '10px 16px', fontWeight: 750, fontSize: 13.5, cursor: 'pointer',
 } as const
 
-function Field({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
+function Field({ label, required, children }: { label: string; required?: boolean; children: ReactNode }) {
   return <label style={{ display: 'block' }}><span style={labelStyle}>{label}{required ? ' *' : ''}</span>{children}</label>
 }
 
@@ -69,7 +69,7 @@ export function BuildFlow() {
     if (error) setError('')
   }
 
-  function generate(event: React.FormEvent<HTMLFormElement>) {
+  function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!data.fullName.trim() || !data.targetRole.trim() || !data.education.trim()) {
       setError('Please enter your name, desired job role and education to create your resume.')
