@@ -107,6 +107,7 @@ export function BuildFlow() {
           </header>
 
           {summary && <section style={sectionStyle}><h3 style={sectionHeading}>PROFESSIONAL SUMMARY</h3><p style={paragraphStyle}>{summary}</p></section>}
+          <section style={sectionStyle}><h3 style={sectionHeading}>CAREER OBJECTIVE</h3><p style={paragraphStyle}>Seeking an opportunity as {data.targetRole} to apply my education{skills.length ? ` and skills in ${skills.join(', ')}` : ''} while contributing to the organisation and continuing to develop professionally.</p></section>
           <section style={sectionStyle}>
             <h3 style={sectionHeading}>EDUCATION</h3>
             <p style={{ ...paragraphStyle, fontWeight: 700 }}>{data.education}</p>
