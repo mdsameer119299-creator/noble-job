@@ -2,6 +2,7 @@
 
 /** Skills, languages and interests, picked from searchable lists or typed. */
 import { skillSuggestions, interestSuggestions } from '@/lib/resume/builder/generate'
+import { groupSkills } from '@/lib/resume/builder/content'
 import { LANGUAGE_LEVELS, SKILL_LEVELS } from '@/lib/resume/builder/entries'
 import type { ResumeData } from '@/lib/resume/builder/model'
 import { COMMON_SKILLS, INTEREST_GROUPS, LANGUAGES, SOFT_SKILLS } from '@/lib/resume/builder/options'
@@ -30,6 +31,11 @@ export function SkillsStep({ data, update }: {
           <input type="checkbox" checked={data.groupSkills} onChange={e => update('groupSkills', e.target.checked)} style={{ marginTop: 3 }} />
           <span>Show technical and soft skills under separate headings</span>
         </label>
+        {data.groupSkills && groupSkills(data.skills).length < 2 && (
+          <p style={{ margin: 0, fontSize: 12.5, color: '#475569' }}>
+            The two headings appear once you have both kinds, for example “Tally” and “Communication”.
+          </p>
+        )}
       </Section>
       <Section title="Languages" hint="Languages you can use at work.">
         <PickList noun="language" label="Add a language" testId="language-picker" value={data.languages} onChange={v => update('languages', v)}

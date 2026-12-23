@@ -7,8 +7,8 @@ import type { ResumeData } from '@/lib/resume/builder/model'
 import { objectiveText, primaryKind, professionalText } from '@/lib/resume/builder/summary'
 import { cardStyle, inputStyle } from './fields'
 
-export function ReviewCard({ data, approved, onApprove, onSummary }: {
-  data: ResumeData; approved: boolean; onApprove: (ok: boolean) => void; onSummary: (text: string) => void
+export function ReviewCard({ data, approved, highlight, onApprove, onSummary }: {
+  data: ResumeData; approved: boolean; highlight?: boolean; onApprove: (ok: boolean) => void; onSummary: (text: string) => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const notes = missingInfo(data)
@@ -32,8 +32,9 @@ export function ReviewCard({ data, approved, onApprove, onSummary }: {
         <textarea style={{ ...inputStyle, minHeight: 112, resize: 'vertical', marginTop: 5, fontWeight: 400 }} value={draft ?? (kind === 'summary' ? professionalText(data) : objectiveText(data))}
           onChange={e => { setDraft(e.target.value); onSummary(e.target.value) }} />
       </label>
-      <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 10, fontSize: 13, color: '#0d1f4e', fontWeight: 700 }}>
-        <input type="checkbox" checked={approved} onChange={e => onApprove(e.target.checked)} style={{ marginTop: 3 }} />
+      <label style={{ display: 'flex', gap: 10, alignItems: 'flex-start', marginTop: 10, padding: 12, fontSize: 14.5, color: '#0d1f4e', fontWeight: 800, cursor: 'pointer',
+        border: `2px solid ${highlight ? '#be123c' : '#1847d4'}`, borderRadius: 10, background: highlight ? '#fff1f2' : '#f0f5ff' }}>
+        <input type="checkbox" checked={approved} onChange={e => onApprove(e.target.checked)} style={{ width: 22, height: 22, flex: 'none' }} />
         <span>I have read my resume and everything on it is true.</span>
       </label>
     </div>

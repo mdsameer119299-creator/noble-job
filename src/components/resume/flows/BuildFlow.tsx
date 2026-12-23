@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { ArrowLeft, ArrowRight, Download, Eye, EyeOff, Info, Pencil, RotateCcw } from 'lucide-react'
 import { track, AcqEvent } from '@/lib/analytics/events'
 import { newCreationId, trackBuilder } from '@/lib/resume/analytics/client'
 import { BuilderEvent, type BuilderEventName } from '@/lib/resume/analytics/schema'
 import { candidateType, highestEducation, parseDesign, sanitizeResume } from '@/lib/resume/builder/saved'
 import { dutySuggestions, missingInfo, projectIdeas, repeatedLines } from '@/lib/resume/builder/generate'
-import { clearDraft, hasContent, loadDraft, saveDraft } from '@/lib/resume/builder/draft'
+import { clearDraft, loadDraft, saveDraft } from '@/lib/resume/builder/draft'
 import { filledExperience, primaryKind } from '@/lib/resume/builder/content'
 import { emptyResume, validateResume, type ResumeData } from '@/lib/resume/builder/model'
 import { templateInfo, type Photo, type TemplateKey } from '@/lib/resume/builder/templates'
@@ -18,20 +19,37 @@ import { ResumeDocument } from '../builder/ResumeDocument'
 import { ReviewCard } from '../builder/ReviewCard'
 import { EntrySection, ExtraSections } from '../builder/ExtraSections'
 import { JobGoalStep } from '../builder/JobGoalStep'
+import { PersonalDetailsSection } from '../builder/PersonalDetailsSection'
+import { PhotoPicker } from '../builder/PhotoPicker'
 import { SkillsStep } from '../builder/SkillsStep'
 import { SummaryStep } from '../builder/SummaryStep'
 import { AiAssist, type AiDrafts } from '../builder/AiAssist'
 import { SaveResumeCard } from '../builder/SaveResumeCard'
-import { Field, Section, gridStyle, inputStyle, primaryBtn, secondaryBtn } from '../builder/fields'
+import { Field, Section, bigBtn, gridStyle, inputStyle, secondaryBtn } from '../builder/fields'
 import '../builder/guided.css'
 
 const STEPS = ['Job goal', 'Personal details', 'Education', 'Experience', 'Skills', 'More sections', 'Summary'] as const
 const LAST = STEPS.length - 1
 
+/** What to do on each step, in everyday words. */
+function stepHelp(step: number, fresher: boolean): string {
+  return [
+    'Tap “I am a Fresher” or “I have Work Experience”, then type the job you want. Only the boxes marked * must be filled.',
+    'Type your name, then your mobile number or email. Your photo and address are optional.',
+    'Add your highest qualification first. Choose the level, then fill the boxes marked *.',
+    fresher
+      ? 'Never worked before? That is fine. Just press the blue Next button.'
+      : 'Press “+ Add work experience”, then fill one box for each job you have done.',
+    'Tap the skills you really have. You can also type your own and press Enter.',
+    'Everything here is optional. If none of it applies to you, just press the blue Next button.',
+    'We wrote a short introduction for you. Keep it or change it, then press the blue button.',
+  ][step]
+}
+
 /** Which step shows the field an error belongs to. */
 function stepOf(key: string, data: ResumeData): number {
   if (key === 'targetRole' || key === 'profile') return 0
-  if (['fullName', 'email', 'phone'].includes(key)) return 1
+  if (['fullName', 'email', 'phone', 'dateOfBirth', 'pincode'].includes(key)) return 1
   if (key === 'achievements') return 5
   if (key === 'experience' || data.experience.some(r => key.startsWith(`${r.id}.`))) return 3
   return 2
@@ -55,6 +73,10 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
   const top = useRef<HTMLDivElement>(null)
   const [pages, setPages] = useState(1)
   const [spare, setSpare] = useState(false)
+  // Counts attempts to move on with something missing, so the first gap can be shown.
+  const [stuck, setStuck] = useState(0)
+  const [needTick, setNeedTick] = useState(false)
+  const aside = useRef<HTMLElement>(null)
 
   const problems = useCallback((value: ResumeData): Record<string, string> => ({
     ...(value.profile || filledExperience(value).length ? {} : { profile: 'Choose “I am a Fresher” or “I have Work Experience”.' }),
@@ -148,13 +170,37 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
     } catch { /* storage blocked */ }
   }, [data, step, keep, ready, savedId])
 
+  // Take the candidate to the first thing that still needs filling.
+  useEffect(() => {
+    if (!stuck) return
+    const area = top.current?.querySelector('[data-testid^="step-"]:not([data-testid="step-help"])')
+    const alert = area?.querySelector<HTMLElement>('[role="alert"]')
+    if (!alert) return
+    const holder = alert.closest('label') ?? alert.parentElement
+    const field = holder?.querySelector<HTMLElement>('input, select, textarea') ?? area?.querySelector<HTMLElement>('input, select, textarea')
+    field?.focus({ preventScroll: true })
+    ;(field ?? alert).scrollIntoView({ block: 'center' })
+  }, [stuck])
+
   function startAgain() {
-    if (!window.confirm('Clear everything you have typed and start again?')) return
+    if (!window.confirm('Clear everything you have typed, including your photo, and start again?')) return
     try {
       clearDraft(window.sessionStorage)
       clearDraft(window.localStorage)
     } catch { /* storage blocked */ }
     setData(emptyResume())
+    setTemplate('executive')
+    setColour(null)
+    setShowPreview(false)
+    setApprovedContent('')
+    setNeedTick(false)
+    setStuck(0)
+    setSavedId(null)
+    setLoadError('')
+    creation.current = newCreationId()
+    sent.current.clear()
+    window.history.replaceState(null, '', window.location.pathname)
+    window.scrollTo({ top: 0 })
     setStep(0)
     setAttempted([])
     setRestored(false)
@@ -174,6 +220,16 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
     const here = Object.keys(problems(data)).filter(key => stepOf(key, data) === step)
     setAttempted(list => [...new Set([...list, step])])
     if (!here.length) goTo(step + 1)
+    else setStuck(n => n + 1)
+  }
+
+  /** Show or hide the draft; on a small screen, bring it into view. */
+  function toggleLive() {
+    const show = !live
+    setLive(show)
+    if (show && !window.matchMedia('(min-width: 1040px)').matches) {
+      requestAnimationFrame(() => aside.current?.scrollIntoView({ block: 'start' }))
+    }
   }
 
   function update<K extends keyof ResumeData>(key: K, value: ResumeData[K]) {
@@ -205,7 +261,10 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
     if (step < LAST) return next()
     setAttempted(STEPS.map((_, i) => i))
     const wrong = Object.keys(problems(data)).map(key => stepOf(key, data))
-    if (wrong.length) return goTo(Math.min(...wrong))
+    if (wrong.length) {
+      goTo(Math.min(...wrong))
+      return setStuck(n => n + 1)
+    }
     track(AcqEvent.RESUME_BUILD_METHOD_SELECTED, { method: 'scratch' })
     record(BuilderEvent.STARTED)
     record(BuilderEvent.EDUCATION_COMPLETED)
@@ -218,7 +277,14 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
   }
 
   function printResume() {
-    if (!approved) return
+    if (!approved) {
+      // Say what is missing and go to it, instead of a button that seems broken.
+      setNeedTick(true)
+      const box = document.querySelector<HTMLInputElement>('[data-testid="review-card"] input[type="checkbox"]')
+      box?.focus({ preventScroll: true })
+      box?.scrollIntoView({ block: 'center' })
+      return
+    }
     // Counted when the print/save window is opened; browsers do not say whether a file was then saved.
     record(BuilderEvent.PDF_DOWNLOADED)
     record(BuilderEvent.COMPLETED)
@@ -230,18 +296,39 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
     window.print()
   }
 
+  const restart = (
+    <button type="button" className="rb-restart" onClick={startAgain}>
+      <RotateCcw size={18} aria-hidden="true" />Clear all &amp; start again
+    </button>
+  )
+
   if (showPreview) {
     const actions = (
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-        <button type="button" onClick={() => setShowPreview(false)} style={secondaryBtn}>← Edit details</button>
-        <button type="button" onClick={printResume} disabled={!approved} style={{ ...primaryBtn, ...(approved ? {} : { opacity: 0.5, cursor: 'not-allowed' }) }}>↓ Download / Save as PDF</button>
-        {!approved && <span style={{ flexBasis: '100%', color: '#5b4a2f', fontSize: 12 }}>Tick “everything on it is true” to download.</span>}
+        <button type="button" onClick={printResume} style={{ ...bigBtn, width: '100%' }}>
+          <Download size={20} aria-hidden="true" />Download / Save as PDF
+        </button>
+        {!approved && (
+          <span role={needTick ? 'alert' : undefined} className={needTick ? 'rb-tick rb-tick-now' : 'rb-tick'}>
+            {needTick ? 'Tick this box first: ' : 'Before downloading, tick '}“I have read my resume and everything on it is true” above.
+          </span>
+        )}
+        <button type="button" onClick={() => setShowPreview(false)} style={secondaryBtn}>
+          <Pencil size={16} aria-hidden="true" />Change my details
+        </button>
+        {restart}
       </div>
     )
     return (
       <div className="rb-workspace">
         <div className="rb-controls" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
-          <ReviewCard data={data} approved={approved} onApprove={ok => setApprovedContent(ok ? content : '')}
+          {/* On a narrow screen the resume sits below these controls. */}
+          <button type="button" className="rb-see-final" style={{ ...secondaryBtn, minHeight: 52, fontSize: 15.5 }}
+            onClick={() => document.querySelector('[data-testid="page-count"]')?.scrollIntoView({ block: 'start' })}>
+            <Eye size={18} aria-hidden="true" />See my finished resume
+          </button>
+          <ReviewCard data={data} approved={approved} highlight={needTick && !approved}
+            onApprove={ok => { setApprovedContent(ok ? content : ''); if (ok) setNeedTick(false) }}
             onSummary={v => update(primaryKind(data), v)} />
           {actions}
           <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>
@@ -264,7 +351,9 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
             </p>
           )}
           <ResumeDocument data={data} template={template} theme={theme} photo={photo} onPageCount={onPageCount} onSpare={onSpare} />
-          <div style={{ marginTop: 6 }}>{actions}</div>
+          <div style={{ marginTop: 6 }}>
+            <button type="button" onClick={printResume} style={bigBtn}><Download size={20} aria-hidden="true" />Download / Save as PDF</button>
+          </div>
         </div>
       </div>
     )
@@ -287,18 +376,18 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
   )
   const internships = <EntrySection kind="internships" records={data.internships} onChange={v => update('internships', v)} />
   const projects = <ProjectSection records={data.projects} ideas={data.targetRole.trim() ? projectIdeas(data) : []} onChange={v => update('projects', v)} />
-  const showPreviewBeside = live && hasContent(data)
 
   return (
     <div className={live ? 'rb-guided rb-guided-live' : 'rb-guided'} ref={top}>
       <form onSubmit={generate} noValidate style={{ minWidth: 0 }}>
-        <p style={{ margin: '0 0 10px', color: '#475569', fontSize: 12.5 }}>
-          Fields marked <span style={{ color: '#be123c' }}>*</span> are required. Empty sections are left off your resume.
-        </p>
+        <div className="rb-top">
+          <p>Boxes marked <span style={{ color: '#be123c' }}>*</span> are needed. Anything left empty stays off your resume.</p>
+          {restart}
+        </div>
 
         {loadError && <p role="alert" style={{ color: '#be123c', fontSize: 13, fontWeight: 700 }}>{loadError} You can build a new resume below.</p>}
-        {savedId && <p style={{ color: '#1e3a5f', background: '#f0f5ff', borderRadius: 10, padding: '9px 12px', fontSize: 12.5 }}>You are editing a saved resume. Go to Summary, press Create my resume, then Save changes.</p>}
-        {restored && <p role="status" style={{ color: '#1e3a5f', background: '#f0f5ff', borderRadius: 10, padding: '9px 12px', fontSize: 12.5 }}>Your earlier progress was restored. <button type="button" className="rb-link" onClick={startAgain}>Start again</button></p>}
+        {savedId && <p style={{ color: '#1e3a5f', background: '#f0f5ff', borderRadius: 10, padding: '9px 12px', fontSize: 12.5 }}>You are editing a saved resume. Go to Summary, press Show my finished resume, then Save changes.</p>}
+        {restored && <p role="status" style={{ color: '#1e3a5f', background: '#f0f5ff', borderRadius: 10, padding: '9px 12px', fontSize: 12.5 }}>We kept what you typed earlier. To begin with an empty form, press “Clear all &amp; start again” above.</p>}
 
         <nav aria-label="Resume steps" className="rb-steps">
           <p aria-live="polite">Step {step + 1} of {STEPS.length}: <strong>{STEPS[step]}</strong></p>
@@ -312,6 +401,10 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
           </ol>
         </nav>
 
+        <p className="rb-help" data-testid="step-help">
+          <Info size={20} aria-hidden="true" /><span>{stepHelp(step, fresher)}</span>
+        </p>
+
         <div data-testid={`step-${step}`}>
           {step === 0 && (
             <>
@@ -320,6 +413,7 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
             </>
           )}
           {step === 1 && (
+            <>
             <Section title="Personal details" hint="How employers will reach you.">
               <div style={gridStyle}>
                 {text('fullName', 'Full name', 'Your full name', { required: true, autoComplete: 'name' })}
@@ -328,6 +422,11 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
                 {text('location', 'City / Location', 'e.g. New Delhi', { autoComplete: 'address-level2' })}
               </div>
             </Section>
+            <Section title="Your photo (optional)" hint="A clear, plain photo of your face. Many employers in India expect one.">
+              <PhotoPicker photo={photo} onPhoto={choosePhoto} omitted={!templateInfo(template).photo} />
+            </Section>
+            <PersonalDetailsSection data={data} errors={errors} update={update} />
+            </>
           )}
           {step === 2 && <EducationSection records={data.education} errors={errors} onChange={v => update('education', v)} />}
           {step === 3 && (
@@ -359,19 +458,24 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
         </div>
 
         {errorCount > 0 && (
-          <p role="alert" style={{ color: '#be123c', fontSize: 13, fontWeight: 700 }}>
-            Please fix {errorCount} highlighted field{errorCount > 1 ? 's' : ''}.
-          </p>
+          <div role="alert" data-testid="to-fix" className="rb-fix">
+            <p>Please fill {errorCount > 1 ? `these ${errorCount} things` : 'this'} first:</p>
+            <ul>{[...new Set(Object.values(errors))].map(message => <li key={message}>{message}</li>)}</ul>
+          </div>
         )}
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginTop: 6 }}>
-          {step > 0 && <button type="button" style={secondaryBtn} onClick={() => goTo(step - 1)}>← Back</button>}
+        <div className="rb-nav">
+          {step > 0 && (
+            <button type="button" style={{ ...secondaryBtn, minHeight: 52 }} onClick={() => goTo(step - 1)}>
+              <ArrowLeft size={18} aria-hidden="true" />Back
+            </button>
+          )}
           {step < LAST
-            ? <button key="continue" type="button" style={primaryBtn} onClick={next}>Continue →</button>
-            : <button key="create" type="submit" style={primaryBtn}>Create my resume →</button>}
-          <button type="button" style={secondaryBtn} aria-pressed={live} onClick={() => setLive(v => !v)}>
-            {live ? 'Hide live preview' : 'Show live preview'}
+            ? <button key="continue" type="button" style={bigBtn} onClick={next}>Next: {STEPS[step + 1]}<ArrowRight size={18} aria-hidden="true" /></button>
+            : <button key="create" type="submit" style={bigBtn}>Show my finished resume<ArrowRight size={18} aria-hidden="true" /></button>}
+          <button type="button" style={{ ...secondaryBtn, minHeight: 52 }} aria-pressed={live} onClick={toggleLive}>
+            {live ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+            {live ? 'Hide my resume' : 'See my resume'}
           </button>
-          <span style={{ color: '#64748b', fontSize: 11.5 }}>Free · No account required</span>
         </div>
 
         <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, color: '#334155', marginTop: 14 }}>
@@ -380,17 +484,19 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
         </label>
         <p style={{ color: '#64748b', fontSize: 11.5, lineHeight: 1.6, margin: '8px 2px 0' }}>
           Your details stay in this browser. Noble Job stores a copy only if you choose to save it after creating your resume.
-          Progress survives a page refresh and is cleared when you close the tab. Your photo is never kept.
-          {hasContent(data) && <> <button type="button" className="rb-link" onClick={startAgain}>Clear and start again</button></>}
+          Progress survives a page refresh and is cleared when you close the tab. Your photo is never kept. Free, no account needed.
         </p>
       </form>
 
       {live && (
-        <aside className="rb-live" aria-label="Live preview">
-          <p style={{ margin: '0 0 8px', color: '#64748b', fontSize: 12 }}>Live preview. You check and download it after the last step.</p>
-          {showPreviewBeside
-            ? <ResumeDocument data={preview} template={template} theme={theme} photo={photo} printable={false} />
-            : <p style={{ border: '1px dashed #cbd5e1', borderRadius: 12, padding: 24, color: '#64748b', fontSize: 13, textAlign: 'center' }}>Your resume appears here as you type.</p>}
+        <aside className="rb-live" aria-label="Live preview" ref={aside}>
+          <div className="rb-live-top">
+            <p>This is your resume so far. It changes as you type. Dotted boxes show what is still to come.</p>
+            <button type="button" className="rb-to-form" style={secondaryBtn} onClick={() => { toggleLive(); top.current?.scrollIntoView({ block: 'start' }) }}>
+              <ArrowLeft size={16} aria-hidden="true" />Back to the form
+            </button>
+          </div>
+          <ResumeDocument data={preview} template={template} theme={theme} photo={photo} printable={false} guide />
         </aside>
       )}
     </div>

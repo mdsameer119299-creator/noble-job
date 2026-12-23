@@ -1,6 +1,6 @@
 /** Saving a resume to an account: what is stored, and how input is cleaned. Pure, shared by browser and server. */
 import {
-  EDUCATION_LEVELS, EDUCATION_RANK, emptyEducation, emptyEntry, emptyExperience, emptyProject, emptyResume, isEducationBlank,
+  EDUCATION_LEVELS, EDUCATION_RANK, MAX_DETAILS, emptyDetail, emptyEducation, emptyEntry, emptyExperience, emptyProject, emptyResume, isEducationBlank,
   isExperienceBlank, newId, type EducationLevel, type ResumeData,
 } from './model'
 import { TEMPLATES, type TemplateKey } from './templates'
@@ -39,12 +39,15 @@ export function sanitizeResume(input: unknown): ResumeData | null {
 
   const data = emptyResume()
   for (const key of ['fullName', 'targetRole', 'industry', 'email', 'phone', 'location', 'careerLevel',
-    'employmentPreference', 'workPreference'] as const) data[key] = text(src[key])
+    'employmentPreference', 'workPreference', 'state', 'pincode', 'fatherName', 'motherName', 'dateOfBirth', 'gender',
+    'maritalStatus', 'nationality', 'drivingLicence', 'passport'] as const) data[key] = text(src[key])
+  for (const key of ['address', 'permanentAddress'] as const) data[key] = text(src[key], 500)
+  data.otherDetails = rows(src.otherDetails, MAX_DETAILS).map(r => fill(emptyDetail(newId('det')), r))
   for (const key of ['summary', 'objective', 'skills', 'certifications', 'languages', 'awards', 'interests', 'achievements',
     'memberships', 'publications', 'references'] as const) data[key] = text(src[key], LONG)
   data.profile = src.profile === 'fresher' || src.profile === 'experienced' ? src.profile : ''
   data.otherRoles = (Array.isArray(src.otherRoles) ? src.otherRoles : []).map(v => text(v)).filter(Boolean).slice(0, 5)
-  data.showPreferences = src.showPreferences === true
+  data.showPreferences = src.showPreferences !== false
   data.groupSkills = src.groupSkills === true
   data.declaration = src.declaration === true
   // Fresh ids, so loaded records never collide with ones added afterwards.

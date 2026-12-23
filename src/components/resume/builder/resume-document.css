@@ -166,3 +166,10 @@
   .rb-print-root .rb-page { height: 297mm; break-after: page; break-inside: avoid; }
   .rb-print-root .rb-page:last-child { break-after: auto; }
 }
+
+/* Long addresses wrap inside their column. */
+.rb-detail > span { min-width: 0; overflow-wrap: anywhere; }
+
+/* Draft preview only: where the parts still to be filled in will go. */
+.rb-page .rb-ghost { font-style: italic; opacity: 0.6; }
+.rb-page p.rb-ghost { border: 1.5px dashed currentColor; border-radius: 2mm; padding: 2mm 3mm; }

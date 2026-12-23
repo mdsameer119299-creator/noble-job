@@ -38,23 +38,23 @@ export function JobGoalStep({ data, errors, update }: {
         <legend style={{ color: '#0d1f4e', fontSize: 17, fontWeight: 800, marginBottom: 8 }}>Which describes you?</legend>
         <div style={gridStyle}>
           {PROFILES.map(p => (
-            <label key={p.value} style={{ ...cardStyle, display: 'flex', gap: 10, cursor: 'pointer', background: data.profile === p.value ? '#eef2ff' : '#fff', borderColor: data.profile === p.value ? '#1847d4' : '#e2e8f0' }}>
-              <input type="radio" name="profile" checked={data.profile === p.value} style={{ marginTop: 3 }}
+            <label key={p.value} style={{ ...cardStyle, display: 'flex', gap: 12, alignItems: 'center', minHeight: 62, cursor: 'pointer', border: `2px solid ${data.profile === p.value ? '#1847d4' : '#cbd5e1'}`, background: data.profile === p.value ? '#eef2ff' : '#fff' }}>
+              <input type="radio" name="profile" checked={data.profile === p.value} style={{ width: 22, height: 22, flex: 'none' }}
                 onChange={() => {
                   update('profile', p.value)
                   if (p.value === 'fresher' && !data.careerLevel) update('careerLevel', 'Fresher')
                   if (p.value === 'experienced' && data.careerLevel === 'Fresher') update('careerLevel', '')
                 }} />
               <span>
-                <span style={{ display: 'block', fontWeight: 800, color: '#0d1f4e', fontSize: 14 }}>{p.title}</span>
-                <span style={{ display: 'block', color: '#64748b', fontSize: 12 }}>{p.note}</span>
+                <span style={{ display: 'block', fontWeight: 800, color: '#0d1f4e', fontSize: 16.5 }}>{p.title}</span>
+                <span style={{ display: 'block', color: '#64748b', fontSize: 13 }}>{p.note}</span>
               </span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <Section title="The job you want" hint="Your summary, skills, duties and certificates are suggested for this job title.">
+      <Section title="The job you want" hint="Each choice here appears under your name. Your summary, skills and duties are suggested for this job.">
         <Combobox label="Desired job role" required value={data.targetRole} groups={TITLE_GROUPS} error={errors.targetRole}
           onChange={v => update('targetRole', v)} placeholder="Search or type, e.g. Accountant"
           hint="Search by title or category. If yours is not listed, type it in full." />
@@ -63,7 +63,7 @@ export function JobGoalStep({ data, errors, update }: {
             <p style={{ margin: '0 0 6px', fontSize: 12, color: '#64748b' }}>Based on what you have entered:</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {ideas.map(title => (
-                <button key={title} type="button" style={{ ...secondaryBtn, padding: '5px 10px', fontSize: 12 }}
+                <button key={title} type="button" style={{ ...secondaryBtn, padding: '6px 12px', fontSize: 13 }}
                   onClick={() => (data.targetRole.trim()
                     ? update('otherRoles', [...new Set([...data.otherRoles, title])].slice(0, MAX_OTHER))
                     : update('targetRole', title))}>
@@ -81,7 +81,7 @@ export function JobGoalStep({ data, errors, update }: {
           {data.otherRoles.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {data.otherRoles.map(title => (
-                <button key={title} type="button" aria-label={`Remove job title ${title}`} style={{ ...secondaryBtn, padding: '5px 10px', fontSize: 12, background: '#f0f5ff', color: '#0d1f4e' }}
+                <button key={title} type="button" aria-label={`Remove job title ${title}`} style={{ ...secondaryBtn, padding: '6px 12px', fontSize: 13, background: '#f0f5ff', color: '#0d1f4e' }}
                   onClick={() => update('otherRoles', data.otherRoles.filter(r => r !== title))}>{title} ×</button>
               ))}
             </div>
@@ -95,7 +95,7 @@ export function JobGoalStep({ data, errors, update }: {
         </div>
         <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontSize: 12.5, color: '#334155' }}>
           <input type="checkbox" checked={data.showPreferences} onChange={e => update('showPreferences', e.target.checked)} style={{ marginTop: 3 }} />
-          <span>Show my other job titles and preferences on the resume</span>
+          <span>Show these job choices under my name on the resume (untick to leave them off)</span>
         </label>
       </Section>
     </>
