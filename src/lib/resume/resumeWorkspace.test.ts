@@ -53,7 +53,7 @@ test("every mode has non-empty title, tagline, explanation, steps, truthfulness,
       assert.ok(m[field].trim().length > 0, `${key}.${field}`)
     }
     assert.ok(m.steps.length >= 3, `${key}.steps`)
-    assert.equal(m.eyebrow, "Noble Resume AI")
+    assert.equal(m.eyebrow, key === "build" ? "Noble Job Professional Resume Builder" : "Noble Resume AI")
   }
 })
 
@@ -61,6 +61,14 @@ test("Build planned sections are the seven expected sections", () => {
   assert.deepEqual([...RESUME_BUILD_SECTIONS], [
     "Personal Details", "Experience", "Education", "Skills", "Projects", "Achievements", "Certifications",
   ])
+})
+
+test("Build mode is not branded or described as AI", () => {
+  const m = RESUME_WORKSPACE_MODES.build
+  const copy = [m.eyebrow, m.title, m.tagline, m.explanation, m.truthfulness, m.futureNote, ...m.steps].join(" ")
+  assert.doesNotMatch(copy, /\bAI\b/)
+  assert.match(m.futureNote, /locally in your browser/)
+  assert.doesNotMatch(read(join("src", "app", "resume", "build", "page.tsx")), /Noble Resume AI/)
 })
 
 // ── Job-description validation ────────────────────────────────────────────

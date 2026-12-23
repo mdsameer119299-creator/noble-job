@@ -36,7 +36,7 @@ export interface ResumeWorkspaceMode {
   entryFlow: ResumeWorkspaceModeKey
   /** Contextual privacy + truthfulness message for this mode. */
   truthfulness: string
-  /** Honest pre-engine boundary copy: what a future engine PR will add. */
+  /** Closing note: what a future release adds, or (Build, which is live) its privacy statement. */
   futureNote: string
 }
 
@@ -61,17 +61,17 @@ export const RESUME_WORKSPACE_MODES: Readonly<Record<ResumeWorkspaceModeKey, Res
     key: "build",
     path: "/resume/build",
     emoji: "🧱",
-    eyebrow: "Noble Resume AI",
+    eyebrow: "Noble Job Professional Resume Builder",
     title: "Build a Professional Resume",
     tagline: "Create a professional resume from your basic details — free, with no sign-up.",
     explanation:
-      "Enter your contact details, education and skills. Add experience if you have it, or skip it as a fresher. Preview your resume and save it as a PDF — no account required.",
-    steps: ["Enter details", "Preview resume", "Save as PDF"],
+      "Enter your contact details, education and skills. Add experience if you have it, or skip it as a fresher. Choose a design and colour, then save it as a PDF — no account required.",
+    steps: ["Enter details", "Choose design", "Save as PDF"],
     entryFlow: "build",
     truthfulness:
-      "You stay in control of every detail. Noble Resume AI only uses information you enter or confirm — it never fabricates employers, titles, dates or achievements.",
+      "You stay in control of every detail. Noble Job Professional Resume Builder only uses information you enter or confirm — it never fabricates employers, titles, dates or achievements.",
     futureNote:
-      "Your resume is assembled from the information you enter in this browser session. No account is required, and your details are not uploaded or saved by this tool.",
+      "Privacy: your resume is created locally in your browser. Your details and photo are not uploaded or saved by this tool, and no account is needed.",
   },
   tailor: {
     key: "tailor",
