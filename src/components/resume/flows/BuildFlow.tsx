@@ -28,15 +28,15 @@ function makeObjective(data: ResumeData, skills: string[]) {
   const education = qualification ? [qualification.qualification.trim() || qualification.level, qualification.specialization].filter(Boolean).join(' in ') : ''
   const strengths = skills.slice(0, 4)
   if (experience) return [
-    role ? `To contribute as a \${role}` : 'To contribute in a suitable professional role',
-    education ? `drawing on my background in \${education}` : '',
-    strengths.length ? `and strengths in \${strengths.join(', ')}` : '',
+    role ? `To contribute as a ${role}` : 'To contribute in a suitable professional role',
+    education ? `drawing on my background in ${education}` : '',
+    strengths.length ? `and strengths in ${strengths.join(', ')}` : '',
     'while delivering reliable results and continuing to develop professionally.'
   ].filter(Boolean).join(' ') 
   return [
-    role ? `Seeking an opportunity as a \${role}` : 'Seeking an opportunity to begin my professional career',
-    education ? `where I can apply my learning in \${education}` : '',
-    strengths.length ? `and use my skills in \${strengths.join(', ')}` : '',
+    role ? `Seeking an opportunity as a ${role}` : 'Seeking an opportunity to begin my professional career',
+    education ? `where I can apply my learning in ${education}` : '',
+    strengths.length ? `and use my skills in ${strengths.join(', ')}` : '',
     'while learning, contributing to the team and growing professionally.'
   ].filter(Boolean).join(' ')
 }
@@ -126,7 +126,7 @@ export function BuildFlow() {
             </aside>
             <main className="cv-main">
               <section><h2>CAREER OBJECTIVE</h2><p>{objective}</p></section>
-              <section><h2>EDUCATION</h2>{education.map(item => <div className="cv-entry" key={item.id}><div className="cv-entry-title">{item.qualification}{item.specialization ? ` — \${item.specialization}` : ''}</div>{item.institution && <p>{item.institution}</p>}{item.board && <p>{item.board}</p>}<div className="cv-entry-meta">{[item.passingYear, item.grade].filter(Boolean).join(' · ')}</div></div>)}</section>
+              <section><h2>EDUCATION</h2>{education.map(item => <div className="cv-entry" key={item.id}><div className="cv-entry-title">{item.qualification}{item.specialization ? ` — ${item.specialization}` : ''}</div>{item.institution && <p>{item.institution}</p>}{item.board && <p>{item.board}</p>}<div className="cv-entry-meta">{[item.passingYear, item.grade].filter(Boolean).join(' · ')}</div></div>)}</section>
               {experience.length > 0 && <section><h2>WORK EXPERIENCE</h2><ul className="cv-main-list">{experience.map((item, i) => <li key={i}>{item}</li>)}</ul></section>}
               {projects.length > 0 && <section><h2>PROJECTS</h2><ul className="cv-main-list">{projects.map((item, i) => <li key={i}>{item}</li>)}</ul></section>}
             </main>
@@ -157,8 +157,8 @@ export function BuildFlow() {
             @page{size:A4;margin:0}
             body *{visibility:hidden!important}
             .noble-resume-print,.noble-resume-print *{visibility:visible!important}
-            .noble-resume-print{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;border:0!important;box-shadow:none!important;overflow:visible!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
-            .cv-banner,.cv-sidebar,.cv-footer{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+            .noble-resume-print{position:absolute!important;left:0!important;top:0!important;width:210mm!important;min-height:297mm!important;box-sizing:border-box!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;display:flex!important;flex-direction:column!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+            .cv-columns{display:grid!important;grid-template-columns:29% 71%!important;flex:1 0 auto!important;min-height:0!important}.cv-sidebar,.cv-main{min-height:100%!important}.cv-banner,.cv-sidebar,.cv-footer{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
             .resume-editor-actions{display:none!important}
           }
         `}</style>
