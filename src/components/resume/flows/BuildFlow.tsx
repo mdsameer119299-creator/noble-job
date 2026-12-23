@@ -5,7 +5,9 @@ import { track, AcqEvent } from '@/lib/analytics/events'
 import { newCreationId, trackBuilder } from '@/lib/resume/analytics/client'
 import { BuilderEvent, type BuilderEventName } from '@/lib/resume/analytics/schema'
 import { candidateType, highestEducation, parseDesign, sanitizeResume } from '@/lib/resume/builder/saved'
-import { generateObjective } from '@/lib/resume/builder/content'
+import { dutySuggestions, missingInfo, projectIdeas, repeatedLines, skillSuggestions } from '@/lib/resume/builder/generate'
+import { summaryOptions } from '@/lib/resume/builder/summary'
+import { filledExperience } from '@/lib/resume/builder/content'
 import { emptyResume, validateResume, type ResumeData } from '@/lib/resume/builder/model'
 import { templateInfo, type Photo, type TemplateKey } from '@/lib/resume/builder/templates'
 import { resolveTheme } from '@/lib/resume/builder/themes'
@@ -13,6 +15,9 @@ import { DesignPanel } from '../builder/DesignPanel'
 import { EducationSection } from '../builder/EducationSection'
 import { ExperienceSection, ProjectSection } from '../builder/ExperienceSection'
 import { ResumeDocument } from '../builder/ResumeDocument'
+import { ReviewCard } from '../builder/ReviewCard'
+import { SkillChips, SummaryChoices } from '../builder/Suggestions'
+import { AiAssist, type AiDrafts } from '../builder/AiAssist'
 import { SaveResumeCard } from '../builder/SaveResumeCard'
 import { Field, Section, WritingField, gridStyle, inputStyle, primaryBtn, secondaryBtn } from '../builder/fields'
 
@@ -30,7 +35,18 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
   // Errors appear after the first submit and then track the form live.
   const errors = useMemo(() => (submitted ? validateResume(data) : {}), [submitted, data])
   const errorCount = Object.keys(errors).length
-  const autoObjective = useMemo(() => generateObjective(data), [data])
+  // Drafted locally from what has been typed; optional AI drafts are added only when a service is connected.
+  const [ai, setAi] = useState<AiDrafts>({ duties: {}, summaries: [] })
+  const summaries = useMemo(() => [...new Set([...summaryOptions(data), ...ai.summaries])], [data, ai])
+  const duties = useMemo(() => {
+    const local = dutySuggestions(data)
+    for (const [id, lines] of Object.entries(ai.duties)) if (local[id]) local[id] = [...new Set([...local[id], ...lines])]
+    return local
+  }, [data, ai])
+  // The exact content the candidate confirmed; any later change needs a new confirmation.
+  const [approvedContent, setApprovedContent] = useState('')
+  const content = useMemo(() => JSON.stringify(data), [data])
+  const approved = approvedContent === content
   const onPageCount = useCallback((n: number) => setPages(n), [])
   const onSpare = useCallback((value: boolean) => setSpare(value), [])
   const theme = useMemo(() => resolveTheme(colour, templateInfo(template).defaultTheme), [colour, template])
@@ -114,6 +130,7 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
   }
 
   function printResume() {
+    if (!approved) return
     // Counted when the print/save window is opened; browsers do not say whether a file was then saved.
     record(BuilderEvent.PDF_DOWNLOADED)
     record(BuilderEvent.COMPLETED)
@@ -129,12 +146,15 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
     const actions = (
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
         <button type="button" onClick={() => setShowPreview(false)} style={secondaryBtn}>← Edit details</button>
-        <button type="button" onClick={printResume} style={primaryBtn}>↓ Download / Save as PDF</button>
+        <button type="button" onClick={printResume} disabled={!approved} style={{ ...primaryBtn, ...(approved ? {} : { opacity: 0.5, cursor: 'not-allowed' }) }}>↓ Download / Save as PDF</button>
+        {!approved && <span style={{ flexBasis: '100%', color: '#5b4a2f', fontSize: 12 }}>Tick “everything on it is true” to download.</span>}
       </div>
     )
     return (
       <div className="rb-workspace">
         <div className="rb-controls" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+          <ReviewCard data={data} approved={approved} onApprove={ok => setApprovedContent(ok ? content : '')}
+            onSummary={v => update('objective', v)} />
           {actions}
           <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>
             In the print window choose “Save as PDF”, paper size A4 and scale 100%.
@@ -162,7 +182,7 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
     )
   }
 
-  const text = (key: 'fullName' | 'targetRole' | 'email' | 'phone' | 'location' | 'skills' | 'languages' | 'interests',
+  const text = (key: 'fullName' | 'targetRole' | 'industry' | 'email' | 'phone' | 'location' | 'skills' | 'languages' | 'interests',
     label: string, placeholder: string, props: { required?: boolean; type?: string; autoComplete?: string } = {}) => (
     <Field label={label} required={props.required} error={errors[key]}>
       <input type={props.type ?? 'text'} autoComplete={props.autoComplete} style={inputStyle} value={data[key]}
@@ -183,6 +203,7 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
         <div style={gridStyle}>
           {text('fullName', 'Full name', 'Your full name', { required: true, autoComplete: 'name' })}
           {text('targetRole', 'Desired job role', 'e.g. Customer Support Executive', { required: true })}
+          {text('industry', 'Industry you want to work in', 'e.g. retail, education, IT services')}
           {text('email', 'Email address', 'you@example.com', { type: 'email', autoComplete: 'email' })}
           {text('phone', 'Mobile number', '+91 98765 43210', { type: 'tel', autoComplete: 'tel' })}
           {text('location', 'City / Location', 'e.g. New Delhi', { autoComplete: 'address-level2' })}
@@ -192,32 +213,42 @@ export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boo
       <div onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) educationLeft() }}>
         <EducationSection records={data.education} errors={errors} onChange={v => update('education', v)} />
       </div>
-      <ExperienceSection records={data.experience} onChange={v => update('experience', v)} />
+      <ExperienceSection records={data.experience} suggestions={duties} onChange={v => update('experience', v)} />
+      {repeatedLines(data).length > 0 && (
+        <p role="alert" style={{ color: '#be123c', fontSize: 12.5, margin: '-6px 2px 14px' }}>
+          Some lines are repeated in more than one job. Change them so each job reads differently.
+        </p>
+      )}
 
       <Section title="Skills, languages and interests" hint="Separate items with commas.">
         {text('skills', 'Skills', 'e.g. MS Excel, communication, customer service, graphic design')}
+        <SkillChips value={data.skills} suggested={skillSuggestions(data)} onChange={v => update('skills', v)} />
         {text('languages', 'Languages', 'e.g. Hindi, English, Urdu')}
         {text('interests', 'Interests', 'e.g. Music, reading, travelling, football, photography, volunteering')}
       </Section>
 
-      <ProjectSection records={data.projects} onChange={v => update('projects', v)} />
+      <ProjectSection records={data.projects} ideas={data.targetRole.trim() ? projectIdeas(data) : []} onChange={v => update('projects', v)} />
 
       <Section title="Certifications and awards" hint="One item per line.">
         <WritingField label="Certifications" value={data.certifications} onChange={v => update('certifications', v)} placeholder="e.g. CCC — NIELIT, 2024" />
         <WritingField label="Awards and achievements" value={data.awards} onChange={v => update('awards', v)} placeholder="e.g. First prize, district typing competition" />
       </Section>
 
-      <Section title="Career objective / summary" hint="Written for you from your role, education, job title and skills. Leave the box empty to use it, or write your own.">
-        {autoObjective && (
-          <div style={{ fontSize: 13, color: '#0d1f4e', background: '#f0f5ff', borderRadius: 10, padding: 12 }}>
-            <p style={{ margin: '0 0 8px', overflowWrap: 'anywhere' }}>{autoObjective}</p>
-            <button type="button" style={{ ...secondaryBtn, padding: '6px 11px', fontSize: 12 }} onClick={() => update('objective', autoObjective)}>
-              Edit this text
-            </button>
-          </div>
-        )}
-        <WritingField label="Your own objective" value={data.objective} onChange={v => update('objective', v)} placeholder="Leave blank to use the automatic objective." />
+      <Section title={`${filledExperience(data).length ? 'Professional summary' : 'Career objective'}`} hint="Drafted from what you typed. The first one is used unless you pick another or write your own. Read it before you download.">
+        <SummaryChoices options={summaries} value={data.objective} onChoose={v => update('objective', v)} />
+        <WritingField label="Your own wording" value={data.objective} onChange={v => update('objective', v)} placeholder="Leave blank to use the drafted text." />
       </Section>
+
+      <AiAssist data={data} onDrafts={setAi} />
+
+      {(data.fullName.trim() || filledExperience(data).length > 0) && missingInfo(data).length > 0 && (
+        <div data-testid="missing-info" style={{ border: '1px solid #e2e8f0', borderRadius: 12, padding: 14, marginBottom: 14, background: '#fbfcff' }}>
+          <p style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 800, color: '#0d1f4e' }}>Details that would make your resume stronger</p>
+          <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, color: '#475569' }}>
+            {missingInfo(data).slice(0, 6).map(n => <li key={n}>{n}</li>)}
+          </ul>
+        </div>
+      )}
 
       {errorCount > 0 && (
         <p role="alert" style={{ color: '#be123c', fontSize: 13, fontWeight: 700 }}>
