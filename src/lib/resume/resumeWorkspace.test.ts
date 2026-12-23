@@ -14,6 +14,7 @@ import {
   JOB_DESCRIPTION_MAX_CHARS,
   getResumeWorkspaceMode,
   validateJobDescription,
+  isResumeDockHidden,
 } from "./resumeWorkspace"
 import { AcqEvent } from "../analytics/events"
 
@@ -69,6 +70,17 @@ test("Build mode is not branded or described as AI", () => {
   assert.doesNotMatch(copy, /\bAI\b/)
   assert.match(m.futureNote, /locally in your browser/)
   assert.doesNotMatch(read(join("src", "app", "resume", "build", "page.tsx")), /Noble Resume AI/)
+})
+
+test("floating upload button is hidden on the builder page only", () => {
+  assert.equal(isResumeDockHidden("/resume/build"), true)
+  for (const path of ["/", "/jobs/private", "/jobs/government", "/resume/improve", "/resume/tailor", "/resume/build-tips", "/contact"]) {
+    assert.equal(isResumeDockHidden(path), false, path)
+  }
+  for (const path of ["/candidate", "/employer/jobs/new", "/admin", "/auth"]) {
+    assert.equal(isResumeDockHidden(path), true, path)
+  }
+  assert.match(read(join("src", "components", "candidate", "ResumeCtaDock.tsx")), /isResumeDockHidden\(pathname\)/)
 })
 
 // ── Job-description validation ────────────────────────────────────────────

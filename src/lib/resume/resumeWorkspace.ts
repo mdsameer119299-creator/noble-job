@@ -101,6 +101,18 @@ export function getResumeWorkspaceMode(key: string): ResumeWorkspaceMode | undef
   return (RESUME_WORKSPACE_MODES as Record<string, ResumeWorkspaceMode>)[key]
 }
 
+/** Signed-in and sign-in areas, where the site-wide upload button would be noise. */
+const DOCK_HIDDEN_SECTIONS = ["/candidate", "/employer", "/admin", "/auth"]
+
+/**
+ * Whether the floating "Upload Resume" button is hidden on a path. The builder is
+ * matched exactly: the button would cover its form, design controls and preview.
+ */
+export function isResumeDockHidden(pathname: string): boolean {
+  if (pathname === RESUME_WORKSPACE_MODES.build.path) return true
+  return DOCK_HIDDEN_SECTIONS.some(p => pathname === p || pathname.startsWith(p + "/"))
+}
+
 /** Planned resume sections shown in the Build entry flow (display-only in this PR). */
 export const RESUME_BUILD_SECTIONS: readonly string[] = [
   "Personal Details",
