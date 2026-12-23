@@ -80,11 +80,6 @@ function contentLines(value: string) {
   return value.split(/\n|;|•/g).map(line => line.trim().replace(/^[-*]\s*/, '')).filter(Boolean)
 }
 
-function educationDescription(item: EducationEntry) {
-  return [item.qualification, item.specialization, item.institution, item.board, item.passingYear, item.grade]
-    .map(value => value.trim()).filter(Boolean)
-}
-
 export function BuildFlow() {
   const [data, setData] = useState<ResumeData>(EMPTY)
   const [showPreview, setShowPreview] = useState(false)
