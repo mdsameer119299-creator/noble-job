@@ -55,6 +55,9 @@ jobs:
       - name: Resume-workspace tests
         run: npm run test:resume-workspace
 
+      - name: Resume-builder tests
+        run: npm run test:resume-builder
+
       - name: Admin validation tests
         run: npm run test:admin
 
