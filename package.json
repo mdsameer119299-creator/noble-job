@@ -45,6 +45,8 @@
                       "test:resume": "tsx src/lib/resume/resumeModes.test.ts",
                       "test:resume-workspace": "tsx src/lib/resume/resumeWorkspace.test.ts",
                       "test:resume-builder": "tsx src/lib/resume/builder/builder.test.ts",
+                      "test:resume-analytics": "tsx src/lib/resume/analytics/analytics.test.ts",
+                      "test:resume-db": "bash scripts/test-resume-db.sh",
                       "test:admin": "tsx src/lib/validation/adminValidation.test.ts",
                       "test:admin-route": "tsx src/app/api/admin/adminRoute.test.ts",
                       "test:admin-candidates": "tsx src/lib/admin/candidateIntelligence.test.ts",
