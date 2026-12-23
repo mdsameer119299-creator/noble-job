@@ -24,8 +24,8 @@ function splitItems(value: string) { return value.split(/\n|;|•|,/g).map(line 
 function makeObjective(data: ResumeData, skills: string[]) {
   const role = data.targetRole.trim()
   const experience = data.experience.trim()
-  const qualification = [...data.education].reverse().find(item => item.qualification.trim())
-  const education = qualification ? [qualification.qualification, qualification.specialization].filter(Boolean).join(' in ') : ''
+  const qualification = [...data.education].reverse().find(item => item.qualification.trim() || item.institution.trim() || item.board.trim() || item.passingYear.trim())
+  const education = qualification ? [qualification.qualification.trim() || qualification.level, qualification.specialization].filter(Boolean).join(' in ') : ''
   const strengths = skills.slice(0, 4)
   if (experience) return [
     role ? `To contribute as a \${role}` : 'To contribute in a suitable professional role',
@@ -66,8 +66,8 @@ export function BuildFlow() {
   }
   function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!data.fullName.trim() || !data.targetRole.trim() || !data.education.some(item => item.qualification.trim())) {
-      setError('Please enter your name, desired job role and at least one education qualification.')
+    if (!data.fullName.trim() || !data.targetRole.trim() || !data.education.some(item => item.qualification.trim() || item.institution.trim() || item.board.trim() || item.passingYear.trim())) {
+      setError('Please enter your name, desired job role and at least one education detail (qualification, institution, board or passing year).')
       return
     }
     track(AcqEvent.RESUME_BUILD_METHOD_SELECTED, { method: 'scratch' })
@@ -76,7 +76,7 @@ export function BuildFlow() {
   function printResume() { window.print() }
 
   if (showPreview) {
-    const education = data.education.filter(item => item.qualification.trim())
+    const education = data.education.filter(item => item.qualification.trim() || item.institution.trim() || item.board.trim() || item.passingYear.trim())
     const experience = contentLines(data.experience)
     const projects = contentLines(data.projects)
     const certifications = contentLines(data.certifications)
