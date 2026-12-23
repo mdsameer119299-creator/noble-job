@@ -71,7 +71,7 @@ export const RESUME_WORKSPACE_MODES: Readonly<Record<ResumeWorkspaceModeKey, Res
     truthfulness:
       "You stay in control of every detail. Noble Job Professional Resume Builder only uses information you enter or confirm — it never fabricates employers, titles, dates or achievements.",
     futureNote:
-      "Privacy: your resume is created locally in your browser. Your details and photo are not uploaded or saved by this tool, and no account is needed.",
+      "Privacy: your resume is created locally in your browser. Nothing you type is uploaded unless you choose to save a copy to your account, and your photo is never uploaded. No account is needed. We count anonymous usage, such as which design was picked, never your name, contact details or resume text.",
   },
   tailor: {
     key: "tailor",
