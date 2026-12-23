@@ -63,15 +63,15 @@ export const RESUME_WORKSPACE_MODES: Readonly<Record<ResumeWorkspaceModeKey, Res
     emoji: "🧱",
     eyebrow: "Noble Resume AI",
     title: "Build a Professional Resume",
-    tagline: "Start a clean, recruiter-ready resume from your real details.",
+    tagline: "Create a professional resume from your basic details — free, with no sign-up.",
     explanation:
-      "Choose how you would like to begin. Noble Resume AI will guide you through each section and assemble a professional, ATS-friendly resume from the details you confirm.",
-    steps: ["Choose a start", "Add your details", "AI drafting", "Review & export"],
+      "Enter your contact details, education and skills. Add experience if you have it, or skip it as a fresher. Preview your resume and save it as a PDF — no account required.",
+    steps: ["Enter details", "Preview resume", "Save as PDF"],
     entryFlow: "build",
     truthfulness:
       "You stay in control of every detail. Noble Resume AI only uses information you enter or confirm — it never fabricates employers, titles, dates or achievements.",
     futureNote:
-      "The guided builder and AI drafting arrive in an upcoming release. This step lets you choose a starting method; nothing is drafted or saved yet.",
+      "Your resume is assembled from the information you enter in this browser session. No account is required, and your details are not uploaded or saved by this tool.",
   },
   tailor: {
     key: "tailor",
