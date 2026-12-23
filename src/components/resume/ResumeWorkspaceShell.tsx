@@ -47,7 +47,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
         </header>
 
         {/* Step indicator */}
-        <StepIndicator steps={cfg.steps} current={0} />
+        <StepIndicator steps={cfg.steps} current={0} live={mode === 'build'} />
 
         {/* Explanation */}
         <p style={{ color: '#374151', fontSize: 14.5, lineHeight: 1.7, margin: '18px 0 14px' }}>{cfg.explanation}</p>
@@ -83,7 +83,7 @@ export function ResumeWorkspaceShell({ mode }: { mode: ResumeWorkspaceModeKey })
 
 /** Horizontal step indicator. `current` is the 0-based active step; later steps
  *  render muted with a "soon" marker (the engine is not live yet). */
-function StepIndicator({ steps, current }: { steps: readonly string[]; current: number }) {
+function StepIndicator({ steps, current, live }: { steps: readonly string[]; current: number; live: boolean }) {
   return (
     <ol
       aria-label="Progress"
@@ -117,7 +117,7 @@ function StepIndicator({ steps, current }: { steps: readonly string[]; current: 
               {done ? '✓' : i + 1}
             </span>
             <span>{label}</span>
-            {i > current && <span style={{ fontSize: 10, fontWeight: 700, color: '#cbd5e1' }} aria-label="upcoming">soon</span>}
+            {!live && i > current && <span style={{ fontSize: 10, fontWeight: 700, color: '#cbd5e1' }} aria-label="upcoming">soon</span>}
           </li>
         )
       })}
