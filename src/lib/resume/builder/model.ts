@@ -102,6 +102,8 @@ export interface ResumeData {
   languages: string
   awards: string
   interests: string
+  /** Opt-in declaration and signature lines; off unless the candidate asks. */
+  declaration: boolean
 }
 
 let counter = 0
@@ -128,7 +130,7 @@ export function emptyResume(): ResumeData {
   return {
     fullName: '', targetRole: '', email: '', phone: '', location: '', objective: '',
     education: [emptyEducation('edu-first')], experience: [], projects: [],
-    skills: '', certifications: '', languages: '', awards: '', interests: '',
+    skills: '', certifications: '', languages: '', awards: '', interests: '', declaration: false,
   }
 }
 

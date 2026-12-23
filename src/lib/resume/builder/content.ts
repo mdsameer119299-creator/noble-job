@@ -1,6 +1,6 @@
 /** Turns the form data into what appears on the resume. Pure; invents nothing. */
 import {
-  EDUCATION_LEVELS, FIXED_QUALIFICATION, isEducationBlank, isExperienceBlank,
+  EDUCATION_FIELDS, EDUCATION_LEVELS, FIXED_QUALIFICATION, isEducationBlank, isExperienceBlank,
   type EducationRecord, type ExperienceRecord, type ResumeData,
 } from './model'
 
@@ -102,3 +102,42 @@ export function generateObjective(data: ResumeData, currentYear = new Date().get
 export const summaryHeading = (data: ResumeData) =>
   filledExperience(data).length ? 'Professional Summary' : 'Career Objective'
 export const summaryText = (data: ResumeData) => t(data.objective) || generateObjective(data)
+
+const DETAIL_LABELS: Record<string, string> = {
+  schoolName: 'School', board: 'Board', institute: 'Institute', awardingBody: 'Awarding body',
+  college: 'College', university: 'University', year: 'Passing year', score: 'Result', thesis: 'Thesis',
+}
+
+/** Labelled lines for the roomier layout. Values already in the title are left out. */
+export function educationDetails(r: EducationRecord, currentYear = new Date().getFullYear()): [string, string][] {
+  if (!r.level) return []
+  return EDUCATION_FIELDS[r.level].flatMap(({ key }): [string, string][] => {
+    const value = t(r[key])
+    if (!value || !DETAIL_LABELS[key]) return []
+    if (key === 'year') return [[Number(value) > currentYear ? 'Expected year' : r.level === 'doctorate' ? 'Completion year' : 'Passing year', value]]
+    if (key === 'score' && /^\d+(\.\d+)?$/.test(value)) {
+      return [Number(value) <= 10 ? ['CGPA', value] : ['Percentage', `${value}%`]]
+    }
+    if (key === 'college' && r.level === 'postgraduation') return [['College / University', value]]
+    return [[DETAIL_LABELS[key], value]]
+  })
+}
+
+/**
+ * Split very long text at sentence or word boundaries so no single piece can be
+ * taller than a page (which would clip it).
+ */
+export function chunkText(text: string, max = 900): string[] {
+  const chunks: string[] = []
+  let rest = t(text)
+  while (rest.length > max) {
+    const window = rest.slice(0, max + 1)
+    const sentence = Math.max(window.lastIndexOf('. '), window.lastIndexOf('! '), window.lastIndexOf('? '), window.lastIndexOf('\n'))
+    const word = window.lastIndexOf(' ')
+    const cut = sentence > max / 2 ? sentence + 1 : word > max / 2 ? word : max
+    chunks.push(rest.slice(0, cut).trim())
+    rest = rest.slice(cut).trim()
+  }
+  if (rest) chunks.push(rest)
+  return chunks
+}

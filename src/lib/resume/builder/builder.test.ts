@@ -2,8 +2,10 @@
 import assert from 'node:assert/strict'
 import { changeLevel, emptyEducation, emptyExperience, emptyResume, validateResume, type ResumeData, type EducationRecord } from './model'
 import { correctText, professionalRewrite, suggestions } from './writing'
-import { educationView, generateObjective, orderedEducation, splitList, summaryHeading } from './content'
-import { paginate } from './paginate'
+import { chunkText, educationDetails, educationView, generateObjective, orderedEducation, splitList, summaryHeading } from './content'
+import { chooseLayout, paginate, SCALES, type Measurement } from './paginate'
+import { THEMES, contrast, customTheme, resolveTheme, type Theme } from './themes'
+import { TEMPLATES } from './templates'
 
 let passed = 0
 let failed = 0
@@ -94,6 +96,73 @@ test('pagination keeps blocks whole and splits only oversized ones', () => {
     paginate([{ key: 'big', height: 150, parts: [{ key: 'p1', height: 75 }, { key: 'p2', height: 75 }] }], 100),
     [['p1'], ['p2']],
   )
+})
+test('a tall block skips a header-shortened first page instead of overflowing it', () => {
+  assert.deepEqual(paginate([{ key: 'a', height: 90 }], 100, 70), [[], ['a']])
+  assert.deepEqual(paginate([{ key: 'a', height: 40 }, { key: 'b', height: 90 }], 100, 70), [['a'], ['b']])
+})
+
+const readable = (t: Theme) => {
+  assert.ok(contrast(t.accent, '#ffffff') >= 4.5, `${t.name} accent on white`)
+  assert.ok(contrast(t.accent, t.tint) >= 4.5, `${t.name} accent on tint`)
+  assert.ok(contrast('#ffffff', t.dark) >= 7, `${t.name} white on dark`)
+  assert.ok(contrast(t.onDark, t.dark) >= 4.5, `${t.name} highlight on dark`)
+}
+
+test('every listed theme stays readable', () => {
+  assert.equal(THEMES.length, 12)
+  THEMES.forEach(readable)
+})
+
+test('any custom colour is adjusted until readable', () => {
+  const picks = ['#ffffff', '#ffff00', '#000000', '#ff0000', '#00ff00', '#0000ff', '#f5f5dc', '#ffc0cb', '#808080']
+  for (let i = 0; i < 0xffffff; i += 123457) picks.push(`#${i.toString(16).padStart(6, '0')}`)
+  picks.forEach(hex => readable(customTheme(hex)))
+})
+
+test('each template has a default theme and reset returns to it', () => {
+  assert.equal(TEMPLATES.length, 4)
+  for (const t of TEMPLATES) assert.equal(resolveTheme(null, t.defaultTheme).id, t.defaultTheme)
+  assert.equal(resolveTheme('teal', 'navy').id, 'teal')
+  assert.equal(resolveTheme('#123456', 'navy').id, 'custom')
+})
+
+const column = (...heights: number[]) => heights.map((height, i) => ({ key: `k${i}`, height }))
+const sized = (standard: number[], roomy: number[] = standard) => (scale: number, isRoomy: boolean, air: number): Measurement => ({
+  main: column(...(isRoomy ? roomy : standard).map(h => h * scale * (1 + air * 0.3))), side: [], first: 1000, capacity: 1000,
+})
+
+test('short resumes use the roomy layout and spread sections', () => {
+  const layout = chooseLayout(sized([100, 100, 100], [200, 200, 200]))
+  assert.equal(layout.roomy, true)
+  assert.equal(layout.scale, SCALES[0])
+  assert.ok(layout.gapMain > 30 && layout.gapMain <= 100)
+  assert.ok(layout.air > 0 && layout.air <= 1)
+})
+
+test('full resumes keep the standard layout on one page', () => {
+  const layout = chooseLayout(sized([300, 300, 300]))
+  assert.equal(layout.roomy, false)
+  assert.equal(layout.main.length, 1)
+})
+
+test('long resumes print at normal size over several pages', () => {
+  const layout = chooseLayout(sized([600, 600, 600]))
+  assert.deepEqual([layout.scale, layout.gapMain, layout.main.length], [1, 0, 3])
+})
+
+test('very long text is split without losing any of it', () => {
+  const text = 'Answered customer calls and recorded each query. '.repeat(40) + 'x'.repeat(1000)
+  const chunks = chunkText(text)
+  assert.ok(chunks.length > 3 && chunks.every(c => c.length <= 900))
+  assert.equal(chunks.join('').replace(/\s/g, ''), text.replace(/\s/g, ''))
+  assert.deepEqual(chunkText('Short line'), ['Short line'])
+})
+
+test('detailed education lines show only entered values', () => {
+  const r = edu({ level: 'secondary', schoolName: 'City School', board: 'CBSE', year: '2025', score: '72' })
+  assert.deepEqual(educationDetails(r, 2026), [['School', 'City School'], ['Board', 'CBSE'], ['Passing year', '2025'], ['Percentage', '72%']])
+  assert.deepEqual(educationDetails(edu({ level: 'secondary', board: 'CBSE' }), 2026), [['Board', 'CBSE']])
 })
 
 console.log(`\nresume-builder tests: ${passed} passed, ${failed} failed`)
