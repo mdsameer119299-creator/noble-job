@@ -1,31 +1,36 @@
 'use client'
 
-import { useCallback, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { track, AcqEvent } from '@/lib/analytics/events'
 import { generateObjective } from '@/lib/resume/builder/content'
 import { emptyResume, validateResume, type ResumeData } from '@/lib/resume/builder/model'
+import { templateInfo, type Photo, type TemplateKey } from '@/lib/resume/builder/templates'
+import { resolveTheme } from '@/lib/resume/builder/themes'
+import { DesignPanel } from '../builder/DesignPanel'
 import { EducationSection } from '../builder/EducationSection'
 import { ExperienceSection, ProjectSection } from '../builder/ExperienceSection'
-import { ResumeDocument, type TemplateKey } from '../builder/ResumeDocument'
+import { ResumeDocument } from '../builder/ResumeDocument'
 import { Field, Section, WritingField, gridStyle, inputStyle, primaryBtn, secondaryBtn } from '../builder/fields'
 
-const TEMPLATES: { key: TemplateKey; label: string }[] = [
-  { key: 'two-column', label: 'Professional two-column' },
-  { key: 'single-column', label: 'ATS-friendly single column' },
-]
-
-export function BuildFlow() {
+export function BuildFlow({ onPreviewChange }: { onPreviewChange?: (preview: boolean) => void }) {
   const [data, setData] = useState<ResumeData>(emptyResume)
-  const [template, setTemplate] = useState<TemplateKey>('two-column')
+  const [template, setTemplate] = useState<TemplateKey>('executive')
+  const [colour, setColour] = useState<string | null>(null)
+  // Kept in memory only: the picture is never sent anywhere.
+  const [photo, setPhoto] = useState<Photo | null>(null)
   const [showPreview, setShowPreview] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [pages, setPages] = useState(1)
+  const [spare, setSpare] = useState(false)
 
   // Errors appear after the first submit and then track the form live.
   const errors = useMemo(() => (submitted ? validateResume(data) : {}), [submitted, data])
   const errorCount = Object.keys(errors).length
   const autoObjective = useMemo(() => generateObjective(data), [data])
   const onPageCount = useCallback((n: number) => setPages(n), [])
+  const onSpare = useCallback((value: boolean) => setSpare(value), [])
+  const theme = useMemo(() => resolveTheme(colour, templateInfo(template).defaultTheme), [colour, template])
+  useEffect(() => { onPreviewChange?.(showPreview) }, [showPreview, onPreviewChange])
 
   function update<K extends keyof ResumeData>(key: K, value: ResumeData[K]) {
     setData(current => ({ ...current, [key]: value }))
@@ -49,25 +54,35 @@ export function BuildFlow() {
   }
 
   if (showPreview) {
+    const actions = (
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+        <button type="button" onClick={() => setShowPreview(false)} style={secondaryBtn}>← Edit details</button>
+        <button type="button" onClick={printResume} style={primaryBtn}>↓ Download / Save as PDF</button>
+      </div>
+    )
     return (
-      <div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
-          <button type="button" onClick={() => setShowPreview(false)} style={secondaryBtn}>← Edit details</button>
-          <button type="button" onClick={printResume} style={primaryBtn}>↓ Download / Save as PDF</button>
+      <div className="rb-workspace">
+        <div className="rb-controls" style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+          {actions}
+          <p style={{ color: '#64748b', fontSize: 12, margin: 0 }}>
+            In the print window choose “Save as PDF”, paper size A4 and scale 100%.
+          </p>
+          <DesignPanel template={template} onTemplate={setTemplate} colour={colour} onColour={setColour}
+            photo={photo} onPhoto={setPhoto} declaration={data.declaration}
+            onDeclaration={value => update('declaration', value)} />
         </div>
-        <div role="group" aria-label="Resume design" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
-          {TEMPLATES.map(t => (
-            <button key={t.key} type="button" aria-pressed={template === t.key} onClick={() => setTemplate(t.key)}
-              style={template === t.key ? { ...primaryBtn, padding: '8px 13px', fontSize: 12.5 } : { ...secondaryBtn, fontSize: 12.5 }}>
-              {t.label}
-            </button>
-          ))}
+        <div>
+          <p data-testid="page-count" style={{ color: '#64748b', fontSize: 12, margin: '0 0 10px' }}>
+            Live preview: {pages} A4 page{pages > 1 ? 's' : ''}. Your resume is created on your device and is not uploaded.
+          </p>
+          {spare && (
+            <p data-testid="spare-tip" style={{ color: '#1e3a5f', background: '#f0f5ff', border: '1px solid #dbe4ff', borderRadius: 10, padding: '9px 12px', fontSize: 12, margin: '0 0 10px' }}>
+              There is still room on this page. Real details such as skills, languages, a school project or a certificate will make it fuller.
+            </p>
+          )}
+          <ResumeDocument data={data} template={template} theme={theme} photo={photo} onPageCount={onPageCount} onSpare={onSpare} />
+          <div style={{ marginTop: 6 }}>{actions}</div>
         </div>
-        <p style={{ color: '#64748b', fontSize: 12, margin: '0 0 12px' }}>
-          {pages} A4 page{pages > 1 ? 's' : ''}. In the print window choose “Save as PDF”, paper size A4 and scale 100%.
-          Your resume is created on your device and is not uploaded.
-        </p>
-        <ResumeDocument data={data} template={template} onPageCount={onPageCount} />
       </div>
     )
   }
