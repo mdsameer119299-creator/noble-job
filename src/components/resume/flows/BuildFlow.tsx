@@ -83,8 +83,12 @@ export function BuildFlow() {
   }
   function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!data.fullName.trim() || !data.targetRole.trim() || !data.education.some(item => item.qualification.trim() || item.institution.trim() || item.board.trim() || item.passingYear.trim())) {
-      setError('Please enter your name, desired job role and at least one education detail (qualification, institution, board or passing year).')
+    const validEducation = data.education.some(item => {
+      const schoolLevel = item.level.startsWith('10th') || item.level.startsWith('12th')
+      return schoolLevel ? Boolean(item.board.trim() && item.passingYear.trim()) : Boolean(item.qualification.trim())
+    })
+    if (!data.fullName.trim() || !data.targetRole.trim() || !validEducation) {
+      setError('Please enter your name, desired job role and complete at least one education record. For 10th/12th, add the board and passing year; for higher studies, add the degree or qualification.')
       return
     }
     track(AcqEvent.RESUME_BUILD_METHOD_SELECTED, { method: 'scratch' })
