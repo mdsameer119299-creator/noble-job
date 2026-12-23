@@ -1,0 +1,63 @@
+.dp-templates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.dp-template {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 6px; cursor: pointer;
+  background: #fff; border: 1.5px solid #e2e8f0; border-radius: 10px; font-family: inherit; text-align: center;
+}
+.dp-template[aria-pressed='true'] { border-color: #1847d4; background: #f0f5ff; box-shadow: 0 0 0 1px #1847d4; }
+.dp-name { color: #0d1f4e; font-size: 12px; font-weight: 800; line-height: 1.25; }
+.dp-note { color: #64748b; font-size: 11px; line-height: 1.3; }
+
+.dp-thumb { position: relative; display: block; width: 54px; height: 76px; background: #fff; border: 1px solid #cbd5e1; overflow: hidden; }
+.dp-thumb i, .dp-thumb b { position: absolute; display: block; }
+.dp-thumb b { height: 3px; border-radius: 2px; background: #cbd5e1; }
+.dp-thumb-executive i, .dp-thumb-modern i { left: 0; top: 0; bottom: 0; width: 18px; background: var(--d); }
+.dp-thumb-executive b, .dp-thumb-modern b { left: 23px; right: 5px; }
+.dp-thumb-executive b:nth-of-type(1) { top: 8px; height: 6px; background: var(--d); }
+.dp-thumb-executive b:nth-of-type(2) { top: 22px; background: var(--a); }
+.dp-thumb-executive b:nth-of-type(3) { top: 34px; }
+.dp-thumb-executive b:nth-of-type(4) { top: 46px; }
+.dp-thumb-modern i::after { content: ''; position: absolute; left: 4px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--t); }
+.dp-thumb-modern b { left: 27px; }
+.dp-thumb-modern b::before { content: ''; position: absolute; left: -6px; top: -1px; width: 5px; height: 5px; border-radius: 50%; background: var(--a); }
+.dp-thumb-modern b:nth-of-type(1) { top: 10px; }
+.dp-thumb-modern b:nth-of-type(2) { top: 24px; }
+.dp-thumb-modern b:nth-of-type(3) { top: 38px; }
+.dp-thumb-modern b:nth-of-type(4) { top: 52px; }
+.dp-thumb-corporate i { left: 13px; right: 13px; top: 7px; height: 6px; background: var(--d); }
+.dp-thumb-corporate b { left: 6px; right: 6px; }
+.dp-thumb-corporate b:nth-of-type(1) { top: 18px; height: 2px; background: var(--a); }
+.dp-thumb-corporate b:nth-of-type(2) { top: 28px; }
+.dp-thumb-corporate b:nth-of-type(3) { top: 40px; }
+.dp-thumb-corporate b:nth-of-type(4) { top: 52px; }
+.dp-thumb-creative i { left: 0; right: 0; top: 0; height: 20px; background: var(--d); border-bottom: 3px solid var(--a); }
+.dp-thumb-creative::after { content: ''; position: absolute; right: 0; top: 23px; bottom: 0; width: 18px; background: var(--t); }
+.dp-thumb-creative b { left: 5px; width: 24px; z-index: 1; }
+.dp-thumb-creative b:nth-of-type(1) { top: 29px; width: 16px; height: 5px; background: var(--a); }
+.dp-thumb-creative b:nth-of-type(2) { top: 40px; }
+.dp-thumb-creative b:nth-of-type(3) { top: 51px; }
+.dp-thumb-creative b:nth-of-type(4) { top: 62px; }
+
+.dp-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.dp-swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; cursor: pointer; padding: 0; }
+.dp-swatch[aria-pressed='true'] { box-shadow: 0 0 0 3px #1847d4; }
+.dp-picker { width: 34px; height: 30px; padding: 0; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; cursor: pointer; }
+.dp-hint { color: #64748b; font-size: 11.5px; line-height: 1.5; margin: 8px 0 0; }
+.dp-file {
+  position: relative; display: inline-flex; background: #fff; color: #1847d4; border: 1px solid #cbd5e1;
+  border-radius: 10px; padding: 7px 13px; font-weight: 750; font-size: 12.5px; cursor: pointer;
+}
+.dp-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.dp-file:focus-within { outline: 2px solid #1847d4; outline-offset: 2px; }
+.dp-toggle {
+  background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 11px;
+  font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.dp-toggle[aria-pressed='true'] { border-color: #1847d4; background: #f0f5ff; color: #1847d4; }
+.dp-range { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #334155; }
+
+/* Preview step: controls beside the pages on wide screens. */
+.rb-workspace { display: grid; gap: 16px; }
+.rb-workspace > * { min-width: 0; }
+@media (min-width: 1000px) {
+  .rb-workspace { grid-template-columns: 300px minmax(0, 1fr); align-items: start; }
+}

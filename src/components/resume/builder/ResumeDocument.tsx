@@ -2,185 +2,98 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  educationView, experienceDates, filledExperience, filledProjects, orderedEducation,
-  splitLines, splitList, summaryHeading, summaryText,
-} from '@/lib/resume/builder/content'
 import type { ResumeData } from '@/lib/resume/builder/model'
-import { paginate, type MeasuredBlock } from '@/lib/resume/builder/paginate'
+import { chooseLayout, type Layout, type MeasuredBlock } from '@/lib/resume/builder/paginate'
+import type { Photo, TemplateKey } from '@/lib/resume/builder/templates'
+import type { Theme } from '@/lib/resume/builder/themes'
+import { buildBlocks, type Block, type Blocks } from './blocks'
+import '@fontsource/source-sans-3/400.css'
+import '@fontsource/source-sans-3/600.css'
+import '@fontsource/source-sans-3/700.css'
+import '@fontsource/source-serif-4/600.css'
+import '@fontsource/source-serif-4/700.css'
+import '@fontsource/montserrat/600.css'
+import '@fontsource/montserrat/700.css'
 import './resume-document.css'
 
-export type TemplateKey = 'two-column' | 'single-column'
-
-/** A block is never split across pages unless it is taller than one page. */
-interface Block { key: string; node: ReactNode; parts?: { key: string; node: ReactNode }[] }
-
-interface Entry { key: string; head?: ReactNode; lines: ReactNode[] }
-
-function section(id: string, title: string, entries: Entry[]): Block[] {
-  return entries.map((entry, i) => {
-    const heading = i === 0 ? <h3 className="rb-h">{title}</h3> : null
-    const whole = (
-      <div className="rb-block">{heading}{entry.head}{entry.lines}</div>
-    )
-    const pieces = entry.lines.length > 1
-      ? entry.lines.map((line, n) => ({
-          key: `${id}-${entry.key}-${n}`,
-          node: <div className="rb-part">{n === 0 && heading}{n === 0 && entry.head}{line}</div>,
-        }))
-      : undefined
-    return { key: `${id}-${entry.key}`, node: whole, parts: pieces }
-  })
-}
-
-const bullet = (text: string, key: string) => <p key={key} className="rb-li">{text}</p>
-const para = (text: string) => <p key="p" className="rb-p">{text}</p>
-
-function listSection(id: string, title: string, items: string[], inline = false): Block[] {
-  if (!items.length) return []
-  const lines = inline ? [para(items.join(', '))] : items.map((item, i) => bullet(item, `${i}`))
-  return section(id, title, [{ key: 'all', lines }])
-}
-
-export function buildBlocks(data: ResumeData, template: TemplateKey): { main: Block[]; side: Block[] } {
-  const two = template === 'two-column'
-  const name = data.fullName.trim()
-  const contacts = [data.phone, data.email, data.location].map(v => v.trim()).filter(Boolean)
-
-  const header: Block = {
-    key: 'header',
-    node: (
-      <header className="rb-header">
-        <h1 className="rb-name">{name}</h1>
-        <p className="rb-role">{data.targetRole.trim()}</p>
-        {!two && contacts.length > 0 && <p className="rb-contact">{contacts.join('  |  ')}</p>}
-      </header>
-    ),
-  }
-
-  const summary = summaryText(data)
-  const summaryBlocks = summary ? section('summary', summaryHeading(data), [{ key: 'all', lines: [para(summary)] }]) : []
-
-  const education = section('education', 'Education', orderedEducation(data).map(r => {
-    const v = educationView(r)
-    return {
-      key: v.id,
-      head: <p className="rb-title">{v.title}</p>,
-      lines: [v.place, v.meta, v.note].filter(Boolean).map((line, i) => <p key={i} className="rb-meta">{line}</p>),
-    }
-  }))
-
-  const experience = section('experience', 'Work Experience', filledExperience(data).map(r => {
-    const meta = [r.company.trim(), experienceDates(r)].filter(Boolean).join('  |  ')
-    const duties = splitLines(r.responsibilities)
-    const wins = splitLines(r.achievements)
-    return {
-      key: r.id,
-      head: <>{r.title.trim() && <p className="rb-title">{r.title.trim()}</p>}{meta && <p className="rb-meta">{meta}</p>}</>,
-      lines: [
-        ...duties.map((d, i) => bullet(d, `d${i}`)),
-        ...wins.map((w, i) => (
-          <div key={`w${i}`}>{i === 0 && <p className="rb-sub">Achievements</p>}<p className="rb-li">{w}</p></div>
-        )),
-      ],
-    }
-  }))
-
-  const projects = section('projects', 'Projects', filledProjects(data).map(p => ({
-    key: p.id,
-    head: p.name.trim() ? <p className="rb-title">{p.name.trim()}</p> : null,
-    lines: splitLines(p.details).map((d, i) => bullet(d, `${i}`)),
-  })))
-
-  const skills = listSection('skills', 'Skills', splitList(data.skills), !two)
-  const certifications = listSection('certifications', 'Certifications', splitLines(data.certifications))
-  const languages = listSection('languages', 'Languages', splitList(data.languages), !two)
-  const awards = listSection('awards', 'Awards and Achievements', splitLines(data.awards))
-  const interests = listSection('interests', 'Interests', splitList(data.interests), true)
-
-  if (two) {
-    const contact = listSection('contact', 'Contact', contacts)
-    return {
-      main: [header, ...summaryBlocks, ...experience, ...education, ...projects, ...awards],
-      side: [...contact, ...skills, ...certifications, ...languages, ...interests],
-    }
-  }
-  return {
-    main: [header, ...summaryBlocks, ...skills, ...experience, ...education, ...projects,
-      ...certifications, ...awards, ...languages, ...interests],
-    side: [],
-  }
-}
-
-/** Largest first. Short resumes grow a little; slightly long ones tighten a little. */
-const SCALES = [1.3, 1.24, 1.18, 1.12, 1.06, 1, 0.95]
 const PX_PER_MM = 96 / 25.4
-export const PAGE_PADDING_MM = 14
-/** Usable page height, with a few px spare for print rounding. */
-const CAPACITY = (297 - PAGE_PADDING_MM * 2) * PX_PER_MM - 6
+/** Usable column height inside 14mm margins, with a few px spare for print rounding. */
+const CAPACITY = (297 - 28) * PX_PER_MM - 6
+/** With a header band, page 1 columns get an 8mm top and 14mm bottom margin. */
+const BELOW_BAND = (297 - 22) * PX_PER_MM - 6
 
-interface Layout { scale: number; gap: number; main: string[][]; side: string[][] }
+const SIDEBAR: Record<TemplateKey, boolean> = { executive: true, modern: true, creative: true, corporate: false }
 
-function measure(column: HTMLElement | null, blocks: Block[]): MeasuredBlock[] {
+const heightIn = (root: Element, selector: string) =>
+  root.querySelector<HTMLElement>(selector)?.getBoundingClientRect().height ?? 0
+
+function measureColumn(root: HTMLElement, selector: string, blocks: Block[]): MeasuredBlock[] {
+  const column = root.querySelector(selector)
   if (!column) return []
-  const heightOf = (key: string) =>
-    column.querySelector<HTMLElement>(`[data-key="${key}"]`)?.getBoundingClientRect().height ?? 0
-  return blocks.map(b => ({ key: b.key, height: heightOf(b.key), parts: b.parts?.map(p => ({ key: p.key, height: heightOf(p.key) })) }))
+  const height = (key: string) => heightIn(column, `[data-key="${key}"]`)
+  return blocks.map(b => ({ key: b.key, height: height(b.key), parts: b.parts?.map(p => ({ key: p.key, height: height(p.key) })) }))
 }
 
-function computeLayout(root: HTMLElement, main: Block[], side: Block[]): Layout {
-  const mainColumn = root.querySelector<HTMLElement>('.rb-main')
-  const sideColumn = root.querySelector<HTMLElement>('.rb-side')
-  const at = (scale: number): Layout & { used: number } => {
-    root.style.setProperty('--rb-scale', String(scale))
-    const m = measure(mainColumn, main)
-    const s = measure(sideColumn, side)
-    return {
-      scale, gap: 0,
-      main: paginate(m, CAPACITY),
-      side: side.length ? paginate(s, CAPACITY) : [[]],
-      used: m.reduce((sum, b) => sum + b.height, 0),
-    }
-  }
-  for (const scale of SCALES) {
-    const layout = at(scale)
-    if (layout.main.length === 1 && layout.side.length === 1) {
-      // Share a little of any spare height between sections; never enough to look stretched.
-      const spare = CAPACITY - layout.used
-      const gap = Math.max(0, Math.min(spare / Math.max(main.length, 1), 34))
-      return { ...layout, gap: Math.floor(gap) }
-    }
-  }
-  return at(1)
-}
-
-/** Renders only those blocks (or split parts) listed for one column of one page. */
+/** Renders only the blocks (or split parts) listed for one column of one page. */
 function Column({ blocks, keys }: { blocks: Block[]; keys: string[] }) {
-  const lookup = new Map<string, ReactNode>()
-  blocks.forEach(b => { lookup.set(b.key, b.node); b.parts?.forEach(p => lookup.set(p.key, p.node)) })
-  return <>{keys.map(key => <div key={key} data-key={key}>{lookup.get(key)}</div>)}</>
+  const lookup = new Map<string, { node: ReactNode; pin?: boolean }>()
+  blocks.forEach(b => { lookup.set(b.key, b); b.parts?.forEach(p => lookup.set(p.key, { node: p.node, pin: b.pin })) })
+  return <>{keys.map(key => (
+    <div key={key} data-key={key} className={lookup.get(key)?.pin ? 'rb-pin' : undefined}>{lookup.get(key)?.node}</div>
+  ))}</>
 }
 
-export function ResumeDocument({ data, template, onPageCount }: {
-  data: ResumeData; template: TemplateKey; onPageCount?: (pages: number) => void
-}) {
-  const { main, side } = buildBlocks(data, template)
-  const measureRef = useRef<HTMLDivElement>(null)
+const everything = (blocks: Block[]) => (
+  <>
+    {blocks.map(b => <div key={b.key} data-key={b.key}>{b.node}</div>)}
+    {blocks.flatMap(b => b.parts ?? []).map(p => <div key={p.key} data-key={p.key}>{p.node}</div>)}
+  </>
+)
+
+interface Props {
+  data: ResumeData
+  template: TemplateKey
+  theme: Theme
+  photo: Photo | null
+  onPageCount?: (pages: number) => void
+  /** Called with true when a one-page resume still has plenty of room. */
+  onSpare?: (spare: boolean) => void
+}
+
+export function ResumeDocument({ data, template, theme, photo, onPageCount, onSpare }: Props) {
+  const variants: Blocks[] = [false, true].map(roomy => buildBlocks(data, template, { roomy, photo }))
+  const standardRef = useRef<HTMLDivElement>(null)
+  const roomyRef = useRef<HTMLDivElement>(null)
   const viewportRef = useRef<HTMLDivElement>(null)
-  const [layout, setLayout] = useState<Layout | null>(null)
+  const [layout, setLayout] = useState<(Layout & { template: TemplateKey }) | null>(null)
   const [zoom, setZoom] = useState(1)
 
   useLayoutEffect(() => {
     let cancelled = false
     const run = () => {
-      if (cancelled || !measureRef.current) return
-      const blocks = buildBlocks(data, template)
-      setLayout(computeLayout(measureRef.current, blocks.main, blocks.side))
+      if (cancelled || !standardRef.current || !roomyRef.current) return
+      const built = [false, true].map(roomy => buildBlocks(data, template, { roomy, photo }))
+      const next = chooseLayout((scale, roomy, air) => {
+        const root = (roomy ? roomyRef : standardRef).current as HTMLDivElement
+        root.style.setProperty('--rb-scale', String(scale))
+        root.style.setProperty('--rb-air', String(air))
+        const blocks = built[roomy ? 1 : 0]
+        const band = heightIn(root, '.rb-band')
+        return {
+          main: measureColumn(root, '.rb-main', blocks.main),
+          side: measureColumn(root, '.rb-side', blocks.side),
+          first: band ? BELOW_BAND - band : CAPACITY,
+          capacity: CAPACITY,
+        }
+      })
+      setLayout({ ...next, template })
     }
     run()
+    // Measure again once the resume fonts have arrived.
     void document.fonts?.ready.then(run)
-    return () => { cancelled = true }
-  }, [data, template])
+    document.fonts?.addEventListener('loadingdone', run)
+    return () => { cancelled = true; document.fonts?.removeEventListener('loadingdone', run) }
+  }, [data, template, photo])
 
   // Fit the fixed A4 pages to the available width (phones).
   useLayoutEffect(() => {
@@ -193,32 +106,48 @@ export function ResumeDocument({ data, template, onPageCount }: {
     return () => observer.disconnect()
   }, [])
 
-  const pageCount = layout ? Math.max(layout.main.length, layout.side.length) : 0
+  const ready = layout?.template === template ? layout : null
+  const pageCount = ready ? Math.max(ready.main.length, ready.side.length) : 0
   useEffect(() => { if (pageCount) onPageCount?.(pageCount) }, [pageCount, onPageCount])
+  const spare = !!ready && pageCount === 1 && ready.fill < 0.72
+  useEffect(() => { onSpare?.(spare) }, [spare, onSpare])
 
-  const vars = { '--rb-scale': layout?.scale ?? 1, '--rb-gap': `${layout?.gap ?? 0}px` } as CSSProperties
-  const pages = layout && Array.from({ length: pageCount }, (_, i) => (
-    <div key={i} className={`rb-page rb-${template}`} style={vars}>
-      {template === 'two-column' && <aside className="rb-side"><Column blocks={side} keys={layout.side[i] ?? []} /></aside>}
-      <div className="rb-main"><Column blocks={main} keys={layout.main[i] ?? []} /></div>
-    </div>
-  ))
+  const colours = {
+    '--rb-dark': theme.dark, '--rb-accent': theme.accent, '--rb-ondark': theme.onDark, '--rb-tint': theme.tint,
+  } as CSSProperties
+  const gap = (px: number) => ({ '--rb-gap': `${px}px` }) as CSSProperties
 
-  const everything = (blocks: Block[]) => (
-    <>
-      {blocks.map(b => <div key={b.key} data-key={b.key}>{b.node}</div>)}
-      {blocks.flatMap(b => b.parts ?? []).map(p => <div key={p.key} data-key={p.key}>{p.node}</div>)}
-    </>
-  )
+  const shown = variants[ready?.roomy ? 1 : 0]
+  const pages = ready && Array.from({ length: pageCount }, (_, i) => {
+    const band = i === 0 ? shown.band : null
+    const main = <div key="main" className="rb-main" style={gap(ready.gapMain)}><Column blocks={shown.main} keys={ready.main[i] ?? []} /></div>
+    const side = SIDEBAR[template] &&
+      <aside key="side" className="rb-side" style={gap(ready.gapSide)}><Column blocks={shown.side} keys={ready.side[i] ?? []} /></aside>
+    return (
+      <div key={i} data-testid="resume-page"
+        className={`rb-page rb-${template}${ready.roomy ? ' rb-roomy' : ''}${band ? ' rb-banded' : ''}`}
+        style={{ ...colours, '--rb-scale': ready.scale, '--rb-air': ready.air } as CSSProperties}>
+        {band}
+        {/* The modern design keeps the name in the sidebar, so it comes first. */}
+        <div className="rb-columns">{template === 'modern' ? [side, main] : [main, side]}</div>
+      </div>
+    )
+  })
 
   return (
     <div ref={viewportRef} aria-label="Resume preview">
-      {/* Off-screen copy used only to measure block heights. */}
+      {/* Off-screen copies used only to measure block heights. */}
       <div className="rb-measure" aria-hidden="true">
-        <div ref={measureRef} className={`rb-page rb-${template}`}>
-          {template === 'two-column' && <aside className="rb-side">{everything(side)}</aside>}
-          <div className="rb-main">{everything(main)}</div>
-        </div>
+        {variants.map((blocks, v) => (
+          <div key={v} ref={v ? roomyRef : standardRef}
+            className={`rb-page rb-${template}${v ? ' rb-roomy' : ''}${blocks.band ? ' rb-banded' : ''}`}>
+            {blocks.band}
+            <div className="rb-columns">
+              <div className="rb-main">{everything(blocks.main)}</div>
+              {SIDEBAR[template] && <aside className="rb-side">{everything(blocks.side)}</aside>}
+            </div>
+          </div>
+        ))}
       </div>
       <div className="rb-screen" style={{ zoom }}>{pages}</div>
       {/* Print copy lives directly under <body> so nothing else takes up paper. */}
