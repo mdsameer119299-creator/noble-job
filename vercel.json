@@ -1,5 +1,4 @@
 {
-  "git": { "deploymentEnabled": false },
   "crons": [
     { "path": "/api/cron/govt-jobs", "schedule": "0 1 * * *" },
     { "path": "/api/cron/himalayas", "schedule": "0 3 * * *" },
