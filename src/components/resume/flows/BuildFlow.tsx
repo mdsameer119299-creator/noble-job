@@ -28,15 +28,15 @@ function makeObjective(data: ResumeData, skills: string[]) {
   const education = qualification ? [qualification.qualification, qualification.specialization].filter(Boolean).join(' in ') : ''
   const strengths = skills.slice(0, 4)
   if (experience) return [
-    role ? \`To contribute as a \${role}\` : 'To contribute in a suitable professional role',
-    education ? \`drawing on my background in \${education}\` : '',
-    strengths.length ? \`and strengths in \${strengths.join(', ')}\` : '',
+    role ? `To contribute as a \${role}` : 'To contribute in a suitable professional role',
+    education ? `drawing on my background in \${education}` : '',
+    strengths.length ? `and strengths in \${strengths.join(', ')}` : '',
     'while delivering reliable results and continuing to develop professionally.'
   ].filter(Boolean).join(' ') 
   return [
-    role ? \`Seeking an opportunity as a \${role}\` : 'Seeking an opportunity to begin my professional career',
-    education ? \`where I can apply my learning in \${education}\` : '',
-    strengths.length ? \`and use my skills in \${strengths.join(', ')}\` : '',
+    role ? `Seeking an opportunity as a \${role}` : 'Seeking an opportunity to begin my professional career',
+    education ? `where I can apply my learning in \${education}` : '',
+    strengths.length ? `and use my skills in \${strengths.join(', ')}` : '',
     'while learning, contributing to the team and growing professionally.'
   ].filter(Boolean).join(' ')
 }
@@ -105,14 +105,14 @@ export function BuildFlow() {
             </aside>
             <main className="cv-main">
               <section><h2>CAREER OBJECTIVE</h2><p>{objective}</p></section>
-              <section><h2>EDUCATION</h2>{education.map(item => <div className="cv-entry" key={item.id}><div className="cv-entry-title">{item.qualification}{item.specialization ? \` — \${item.specialization}\` : ''}</div>{item.institution && <p>{item.institution}</p>}{item.board && <p>{item.board}</p>}<div className="cv-entry-meta">{[item.passingYear, item.grade].filter(Boolean).join(' · ')}</div></div>)}</section>
+              <section><h2>EDUCATION</h2>{education.map(item => <div className="cv-entry" key={item.id}><div className="cv-entry-title">{item.qualification}{item.specialization ? ` — \${item.specialization}` : ''}</div>{item.institution && <p>{item.institution}</p>}{item.board && <p>{item.board}</p>}<div className="cv-entry-meta">{[item.passingYear, item.grade].filter(Boolean).join(' · ')}</div></div>)}</section>
               {experience.length > 0 && <section><h2>WORK EXPERIENCE</h2><ul className="cv-main-list">{experience.map((item, i) => <li key={i}>{item}</li>)}</ul></section>}
               {projects.length > 0 && <section><h2>PROJECTS</h2><ul className="cv-main-list">{projects.map((item, i) => <li key={i}>{item}</li>)}</ul></section>}
             </main>
           </div>
           <footer className="cv-footer">Prepared with Noble Job · Please review all details before applying.</footer>
         </article>
-        <style jsx global>{\`
+        <style jsx global>{`
           .noble-resume-print{background:#f7f7f5;color:#1f2933;font-family:Arial,Helvetica,sans-serif;border:1px solid #d8dee6;box-shadow:0 8px 30px rgba(15,23,42,.08);overflow:hidden;max-width:900px;margin:0 auto}
           .cv-banner{background:#4d8eaa;color:#fff;padding:30px 34px;min-height:112px;display:flex;align-items:center}
           .cv-banner h1{font-size:clamp(25px,4vw,38px);line-height:1.08;letter-spacing:.02em;margin:0 0 8px;text-transform:uppercase;font-weight:800;overflow-wrap:anywhere}
@@ -140,7 +140,7 @@ export function BuildFlow() {
             .cv-banner,.cv-sidebar,.cv-footer{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
             .resume-editor-actions{display:none!important}
           }
-        \`}</style>
+        `}</style>
       </div>
     )
   }
