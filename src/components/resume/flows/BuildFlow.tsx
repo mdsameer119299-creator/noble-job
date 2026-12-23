@@ -41,11 +41,21 @@ function makeObjective(data: ResumeData, skills: string[]) {
   ].filter(Boolean).join(' ')
 }
 function contentLines(value: string) { return value.split(/\n|;|•/g).map(line => line.trim().replace(/^[-*]\s*/, '')).filter(Boolean) }
+function professionalizeExperience(value: string) {
+  let text = value.trim().replace(/\s+/g, ' ')
+  text = text.replace(/\b(\d+)\s*years?\s*(?:exp|experience)\s*(?:in|of)\s*/i, '$1 years of experience in ')
+    .replace(/\b(\d+)\s*years?\s+in\s+/i, '$1 years of experience in ')
+    .replace(/\bexperiance\b/gi, 'experience').replace(/\bmanagment\b/gi, 'management')
+    .replace(/\bcommuncation\b/gi, 'communication').replace(/\bcoustomer\b/gi, 'customer')
+  if (text && !/[.!?]$/.test(text)) text += '.'
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''
+}
 
 export function BuildFlow() {
   const [data, setData] = useState<ResumeData>(EMPTY)
   const [showPreview, setShowPreview] = useState(false)
   const [error, setError] = useState('')
+  const [experienceSuggestion, setExperienceSuggestion] = useState('')
   const skills = useMemo(() => splitItems(data.skills), [data.skills])
   const objective = useMemo(() => makeObjective(data, skills), [data, skills])
 
@@ -54,7 +64,14 @@ export function BuildFlow() {
     if (error) setError('')
   }
   function updateEducation(id: number, key: keyof Omit<EducationEntry, 'id'>, value: string) {
-    setData(current => ({ ...current, education: current.education.map(item => item.id === id ? { ...item, [key]: value } : item) }))
+    setData(current => ({ ...current, education: current.education.map(item => {
+      if (item.id !== id) return item
+      if (key === 'level') {
+        const preset = value.startsWith('10th') ? 'Class X' : value.startsWith('12th') ? 'Class XII' : ''
+        return { ...item, level: value, qualification: preset || (item.qualification === 'Class X' || item.qualification === 'Class XII' ? '' : item.qualification) }
+      }
+      return { ...item, [key]: value }
+    }) }))
     if (error) setError('')
   }
   function addEducation() {
@@ -77,7 +94,7 @@ export function BuildFlow() {
 
   if (showPreview) {
     const education = data.education.filter(item => item.qualification.trim() || item.institution.trim() || item.board.trim() || item.passingYear.trim())
-    const experience = contentLines(data.experience)
+    const experience = contentLines(data.experience).map(professionalizeExperience)
     const projects = contentLines(data.projects)
     const certifications = contentLines(data.certifications)
     const awards = contentLines(data.awards)
@@ -161,19 +178,20 @@ export function BuildFlow() {
           <div style={{ display: 'grid', gap: 12 }}>{data.education.map((item, index) => <div key={item.id} style={educationCard}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 12 }}><strong style={{ color: '#102653', fontSize: 13 }}>Qualification {index + 1}</strong>{data.education.length > 1 && <button type="button" onClick={() => removeEducation(item.id)} style={{ ...secondaryBtn, color: '#b42318', padding: '6px 10px', fontSize: 12 }}>Remove</button>}</div>
             <div style={fieldGrid}>
-              <Field label="Education level"><select style={inputStyle} value={item.level} onChange={e => updateEducation(item.id, 'level', e.target.value)}>{educationLevels.map(level => <option key={level}>{level}</option>)}</select></Field>
-              <Field label="Degree / Qualification" required><input style={inputStyle} value={item.qualification} onChange={e => updateEducation(item.id, 'qualification', e.target.value)} placeholder="e.g. B.Com, MBA, Class XII" /></Field>
+              <Field label="Education level" required><select style={inputStyle} value={item.level} onChange={e => updateEducation(item.id, 'level', e.target.value)}>{educationLevels.map(level => <option key={level}>{level}</option>)}</select></Field>
+              <Field label={item.level.startsWith('10th') || item.level.startsWith('12th') ? 'Qualification (auto-filled)' : 'Degree / Qualification'} required={!item.level.startsWith('10th') && !item.level.startsWith('12th')}><input style={inputStyle} value={item.qualification} onChange={e => updateEducation(item.id, 'qualification', e.target.value)} placeholder={item.level.startsWith('10th') ? 'Class X' : item.level.startsWith('12th') ? 'Class XII' : 'e.g. B.Com, MBA, B.Tech'} /></Field>
               <Field label="Stream / Specialisation"><input style={inputStyle} value={item.specialization} onChange={e => updateEducation(item.id, 'specialization', e.target.value)} placeholder="e.g. Commerce, Finance, Computer Science" /></Field>
-              <Field label="School / College / University"><input style={inputStyle} value={item.institution} onChange={e => updateEducation(item.id, 'institution', e.target.value)} placeholder="Institution name" /></Field>
-              <Field label="Board / University"><input style={inputStyle} value={item.board} onChange={e => updateEducation(item.id, 'board', e.target.value)} placeholder="e.g. CBSE, ICSE, Delhi University" /></Field>
-              <Field label="Passing year"><input style={inputStyle} value={item.passingYear} onChange={e => updateEducation(item.id, 'passingYear', e.target.value)} placeholder="e.g. 2024" inputMode="numeric" /></Field>
+              <Field label={item.level.startsWith('10th') || item.level.startsWith('12th') ? 'School name' : 'College / University'}><input style={inputStyle} value={item.institution} onChange={e => updateEducation(item.id, 'institution', e.target.value)} placeholder="Institution name" /></Field>
+              <Field label={item.level.startsWith('10th') || item.level.startsWith('12th') ? 'Board name' : 'University'} required={item.level.startsWith('10th') || item.level.startsWith('12th')}><input style={inputStyle} value={item.board} onChange={e => updateEducation(item.id, 'board', e.target.value)} placeholder={item.level.startsWith('10th') || item.level.startsWith('12th') ? 'e.g. CBSE, ICSE, State Board, NIOS' : 'e.g. Delhi University'} /></Field>
+              <Field label="Year of passing" required={item.level.startsWith('10th') || item.level.startsWith('12th')}><input style={inputStyle} value={item.passingYear} onChange={e => updateEducation(item.id, 'passingYear', e.target.value)} placeholder="e.g. 2024" inputMode="numeric" /></Field>
               <Field label="Percentage / CGPA (optional)"><input style={inputStyle} value={item.grade} onChange={e => updateEducation(item.id, 'grade', e.target.value)} placeholder="e.g. 78% or 8.2 CGPA" /></Field>
             </div>
           </div>)}</div>
         </section>
         <section style={formSection}><h3 style={formSectionHeading}>03 · SKILLS & EXPERIENCE</h3><div style={{ display: 'grid', gap: 13 }}>
           <Field label="Skills (separate with commas)"><input style={inputStyle} value={data.skills} onChange={e => update('skills', e.target.value)} placeholder="e.g. Adobe Photoshop, typography, communication" /></Field>
-          <Field label="Work experience (optional)"><textarea style={{ ...inputStyle, minHeight: 88, resize: 'vertical' }} value={data.experience} onChange={e => update('experience', e.target.value)} placeholder={"One item per line: Job title — Company — Dates — responsibilities or achievements."} /></Field>
+          <Field label="Work experience (optional)"><textarea style={{ ...inputStyle, minHeight: 88, resize: 'vertical' }} value={data.experience} onChange={e => { update('experience', e.target.value); setExperienceSuggestion(professionalizeExperience(e.target.value)) }} placeholder={"Example: 3 years experience in computer operations at ABC Company — handled data entry, reports and customer records."} /></Field>
+          {experienceSuggestion && experienceSuggestion !== data.experience.trim() && <div style={{ background: '#f0f6ff', border: '1px solid #c8d9ff', borderRadius: 9, padding: 11 }}><strong style={{ display: 'block', color: '#1847d4', fontSize: 12, marginBottom: 5 }}>Suggested professional wording</strong><p style={{ color: '#334155', fontSize: 12.5, margin: '0 0 8px' }}>{experienceSuggestion}</p><button type="button" style={secondaryBtn} onClick={() => { update('experience', experienceSuggestion); setExperienceSuggestion('') }}>Use this wording</button><p style={{ color: '#64748b', fontSize: 10.5, margin: '7px 0 0' }}>Review the suggestion and add your actual company name and duties. We never invent them.</p></div>}
         </div></section>
         <section style={formSection}><h3 style={formSectionHeading}>04 · PROJECTS & ACHIEVEMENTS</h3><div style={{ display: 'grid', gap: 13 }}>
           <Field label="Projects (optional)"><textarea style={{ ...inputStyle, minHeight: 72, resize: 'vertical' }} value={data.projects} onChange={e => update('projects', e.target.value)} placeholder={"One project per line: Project name — your contribution or result."} /></Field>
@@ -182,7 +200,7 @@ export function BuildFlow() {
         </div></section>
         <section style={formSection}><h3 style={formSectionHeading}>05 · ADDITIONAL DETAILS</h3><div style={fieldGrid}>
           <Field label="Languages (optional)"><input style={inputStyle} value={data.languages} onChange={e => update('languages', e.target.value)} placeholder="e.g. English, Hindi, Japanese" /></Field>
-          <Field label="Interests (optional)"><input style={inputStyle} value={data.interests} onChange={e => update('interests', e.target.value)} placeholder="e.g. Design, volunteering, football" /></Field>
+          <Field label="Interests (optional)"><input style={inputStyle} value={data.interests} onChange={e => update('interests', e.target.value)} placeholder="e.g. Music, reading, football, volunteering, photography" /></Field>
         </div></section>
         {error && <p role="alert" style={{ color: '#be123c', fontSize: 12.5, margin: '12px 0 0' }}>{error}</p>}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, marginTop: 17 }}><button type="submit" style={primaryBtn}>Preview my professional CV →</button><span style={{ color: '#64748b', fontSize: 11.5 }}>Free · No account required · No upload</span></div>
