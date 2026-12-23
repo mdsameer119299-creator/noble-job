@@ -1,7 +1,7 @@
 /** Saving a resume to an account: what is stored, and how input is cleaned. Pure, shared by browser and server. */
 import {
-  EDUCATION_LEVELS, emptyEducation, emptyExperience, emptyProject, emptyResume, isEducationBlank, isExperienceBlank,
-  newId, type EducationLevel, type ResumeData,
+  EDUCATION_LEVELS, EDUCATION_RANK, emptyEducation, emptyEntry, emptyExperience, emptyProject, emptyResume, isEducationBlank,
+  isExperienceBlank, newId, type EducationLevel, type ResumeData,
 } from './model'
 import { TEMPLATES, type TemplateKey } from './templates'
 import { THEMES } from './themes'
@@ -38,8 +38,14 @@ export function sanitizeResume(input: unknown): ResumeData | null {
   const levels = new Set<string>(EDUCATION_LEVELS.map(l => l.value))
 
   const data = emptyResume()
-  for (const key of ['fullName', 'targetRole', 'industry', 'email', 'phone', 'location'] as const) data[key] = text(src[key])
-  for (const key of ['objective', 'skills', 'certifications', 'languages', 'awards', 'interests'] as const) data[key] = text(src[key], LONG)
+  for (const key of ['fullName', 'targetRole', 'industry', 'email', 'phone', 'location', 'careerLevel',
+    'employmentPreference', 'workPreference'] as const) data[key] = text(src[key])
+  for (const key of ['summary', 'objective', 'skills', 'certifications', 'languages', 'awards', 'interests', 'achievements',
+    'memberships', 'publications', 'references'] as const) data[key] = text(src[key], LONG)
+  data.profile = src.profile === 'fresher' || src.profile === 'experienced' ? src.profile : ''
+  data.otherRoles = (Array.isArray(src.otherRoles) ? src.otherRoles : []).map(v => text(v)).filter(Boolean).slice(0, 5)
+  data.showPreferences = src.showPreferences === true
+  data.groupSkills = src.groupSkills === true
   data.declaration = src.declaration === true
   // Fresh ids, so loaded records never collide with ones added afterwards.
   data.education = rows(src.education, 10).map(r => {
@@ -50,6 +56,14 @@ export function sanitizeResume(input: unknown): ResumeData | null {
   if (!data.education.length) data.education = [emptyEducation(newId('edu'))]
   data.experience = rows(src.experience, 15).map(r => fill(emptyExperience(newId('exp')), r, ['responsibilities', 'achievements']))
   data.projects = rows(src.projects, 15).map(r => fill(emptyProject(newId('prj')), r, ['details']))
+  for (const key of ['internships', 'training', 'volunteering'] as const) {
+    data[key] = rows(src[key], 10).map(r => fill(emptyEntry(newId('ent')), r, ['details']))
+  }
+  // Older copies kept the professional summary in the objective field.
+  if (src.summary === undefined && data.objective && data.experience.some(r => !isExperienceBlank(r))) {
+    data.summary = data.objective
+    data.objective = ''
+  }
   return data
 }
 
@@ -62,11 +76,21 @@ export function parseDesign(input: { template?: unknown; colour?: unknown }): { 
   return null
 }
 
+/** The statistics table accepts six categories; newer levels are counted under the nearest one. */
+const ANALYTICS_LEVEL: Partial<Record<EducationLevel, string>> = {
+  secondary: 'secondary', senior: 'senior', diploma: 'diploma', iti: 'diploma', undergraduate: 'graduation',
+  graduation: 'graduation', postgraduation: 'postgraduation', masters: 'postgraduation', doctorate: 'doctorate',
+}
+export const ANALYTICS_LEVELS = [...new Set(Object.values(ANALYTICS_LEVEL))]
+export const analyticsLevel = (level: EducationLevel): string | null => ANALYTICS_LEVEL[level] ?? null
+
 /** Highest qualification on the resume, as a category. */
 export function highestEducation(data: ResumeData): string | null {
-  const order = EDUCATION_LEVELS.map(l => l.value as string)
-  const found = data.education.filter(r => !isEducationBlank(r)).map(r => order.indexOf(r.level)).filter(i => i >= 0)
-  return found.length ? order[Math.max(...found)] : null
+  const rank = (level: EducationLevel) => (level ? EDUCATION_RANK.indexOf(level) : -1)
+  const [top] = data.education
+    .filter(r => !isEducationBlank(r) && analyticsLevel(r.level))
+    .sort((a, b) => rank(b.level) - rank(a.level))
+  return top ? analyticsLevel(top.level) : null
 }
 
 export const candidateType = (data: ResumeData) => (data.experience.some(r => !isExperienceBlank(r)) ? 'experienced' : 'fresher')

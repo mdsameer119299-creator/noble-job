@@ -3,9 +3,20 @@
  * Suggestions are never part of the resume until the candidate ticks or adds them.
  */
 import { filledExperience, splitLines, splitList } from './content'
+import { skillNames } from './entries'
+import { titlesOfFamily } from './jobTitles'
 import { parseDate, parseDuration } from './duration'
 import type { ExperienceRecord, ResumeData } from './model'
-import { GENERAL, classifyRole, roleByKey, seniorityOf, type RoleProfile, type Seniority } from './roles'
+import { extrasFor } from './roleExtras'
+import { GENERAL, ROLES, classifyRole, roleByKey, seniorityOf, type RoleProfile, type Seniority } from './roles'
+import { SOFT_SKILLS } from './options'
+
+const CHOSEN: Record<string, Seniority> = {
+  'Trainee / Intern': 'trainee', Junior: 'junior', 'Mid-Level': 'mid', Senior: 'senior',
+  'Team Lead / Supervisor': 'lead', Manager: 'manager', Director: 'manager',
+}
+/** The seniority the candidate picked for a job, else what its title suggests. */
+export const levelOf = (record: ExperienceRecord): Seniority => CHOSEN[record.seniority] ?? seniorityOf(record.title)
 
 const PRESENT: Record<string, string> = {
   Added: 'Add', Allocated: 'Allocate', Answered: 'Answer', Applied: 'Apply', Arranged: 'Arrange', Assigned: 'Assign', Assisted: 'Assist',
@@ -68,7 +79,7 @@ export function roleFor(record: ExperienceRecord, data: ResumeData): RoleProfile
   if (!vague) return roleByKey(own)
   const others = [...data.experience.map(r => r.title), data.targetRole].map(classifyRole)
     .filter(k => k !== GENERAL.key && k !== 'engineering')
-  const isLeadership = ['lead', 'manager'].includes(seniorityOf(record.title))
+  const isLeadership = ['lead', 'manager'].includes(levelOf(record))
   return roleByKey(isLeadership && others.length ? others[0] : own)
 }
 
@@ -95,7 +106,7 @@ export function dutySuggestions(data: ResumeData): Record<string, string[]> {
   for (const record of latestFirst(data.experience)) {
     out[record.id] = []
     if (!record.title.trim()) continue
-    const key = `${roleFor(record, data).key}:${seniorityOf(record.title)}`
+    const key = `${roleFor(record, data).key}:${levelOf(record)}`
     groups.set(key, [...(groups.get(key) ?? []), record])
   }
 
@@ -106,7 +117,7 @@ export function dutySuggestions(data: ResumeData): Record<string, string[]> {
   const ordered = [...groups].sort((a, b) => rank.indexOf(a[0].split(':')[1] as Seniority) - rank.indexOf(b[0].split(':')[1] as Seniority))
 
   for (const [, records] of ordered) {
-    const lines = pool(roleFor(records[0], data), seniorityOf(records[0].title)).filter(l => !taken.has(normaliseLine(l)))
+    const lines = pool(roleFor(records[0], data), levelOf(records[0])).filter(l => !taken.has(normaliseLine(l)))
     const share = Math.min(PER_JOB, Math.floor(lines.length / records.length))
     records.forEach((record, i) => {
       const own = lines.slice(i * share, (i + 1) * share)
@@ -132,13 +143,13 @@ export function repeatedLines(data: ResumeData): string[] {
 }
 
 const EDUCATION_SKILLS: [RegExp, string[]][] = [
-  [/b\.?\s?com|m\.?\s?com|commerce|account|chartered/i, ['Tally', 'MS Excel', 'GST basics', 'Bookkeeping']],
+  [/b\.?\s?com|m\.?\s?com|commerce|account|chartered/i, ['Tally', 'MS Excel', 'GST', 'Bookkeeping']],
   [/computer|\bbca\b|\bmca\b|information technology|\bit\b|software/i, ['Programming fundamentals', 'Databases', 'MS Office', 'Internet and email']],
   [/\bbba\b|\bmba\b|management|business/i, ['Business communication', 'MS Excel', 'Presentation skills']],
   [/mechanical/i, ['AutoCAD', 'Manufacturing processes']],
   [/civil/i, ['AutoCAD', 'Quantity estimation']],
   [/electric|electronic/i, ['Circuit fundamentals', 'Electrical safety']],
-  [/education|\bb\.?\s?ed\b/i, ['Lesson planning', 'Classroom management']],
+  [/education|\bb\.?\s?ed\b/i, ['Lesson Planning', 'Classroom Management']],
   [/english|journalism|mass comm/i, ['Written communication', 'Research']],
 ]
 
@@ -152,7 +163,7 @@ export function skillSuggestions(data: ResumeData, limit = 12): string[] {
   const fromEducation = EDUCATION_SKILLS.filter(([p]) => p.test(educationText(data))).map(([, s]) => s)
   const lists = [...fromRoles.slice(0, 1), ...fromEducation, ...fromRoles.slice(1)]
   if (!lists.length) lists.push(GENERAL.skills)
-  const have = new Set(splitList(data.skills).map(s => s.toLowerCase()))
+  const have = new Set(skillNames(data.skills).map(s => s.toLowerCase()))
   const out: string[] = []
   // Take from each source in turn so the qualification is not crowded out by the role.
   for (let i = 0; i < 12 && out.length < limit; i++) {
@@ -172,6 +183,60 @@ export function projectIdeas(data: ResumeData): string[] {
   const role = key !== GENERAL.key ? roleByKey(key) : roleByKey(classifyRole(educationText(data)))
   const have = new Set(data.projects.map(p => p.name.trim().toLowerCase()))
   return role.projects.filter(p => !have.has(p.toLowerCase()))
+}
+
+/** The profession that drives suggestions: the target role, else past jobs, else the qualification. */
+export function mainFamily(data: ResumeData): string {
+  const titles = [data.targetRole, ...latestFirst(filledExperience(data)).map(r => r.title), educationText(data)]
+  return titles.map(classifyRole).find(k => k !== GENERAL.key) ?? GENERAL.key
+}
+
+const unlisted = (options: string[], current: string) => {
+  const have = new Set(splitList(current).map(s => s.toLowerCase()))
+  return options.filter(o => !have.has(o.toLowerCase()))
+}
+export const certificationSuggestions = (data: ResumeData) => unlisted(extrasFor(mainFamily(data)).certifications, data.certifications)
+export const interestSuggestions = (data: ResumeData) => unlisted(extrasFor(mainFamily(data)).interests, data.interests)
+export const achievementStarters = (data: ResumeData) => unlisted(extrasFor(mainFamily(data)).achievements, data.achievements)
+
+const EDUCATION_FAMILIES: [RegExp, string[]][] = [
+  [/b\.?\s?com|m\.?\s?com|commerce|account|chartered/i, ['accounts', 'banking']],
+  [/computer|\bbca\b|\bmca\b|information technology|software/i, ['software', 'itSupport']],
+  [/\bbba\b|\bmba\b|pgdm/i, ['marketing', 'hr', 'sales']],
+  [/mechanical|automobile|fitter|welder|turner|machinist/i, ['mechanical']],
+  [/civil|draughtsman/i, ['civil']],
+  [/electric|electronic|wireman/i, ['electrical']],
+  [/\bb\.?\s?ed\b|d\.?el\.?ed|education|ctet/i, ['teaching']],
+  [/nursing|\banm\b|\bgnm\b/i, ['health']],
+  [/pharm|lab/i, ['lab']],
+  [/\bll\.?[bm]\b|company secretary/i, ['legal']],
+  [/journalism|mass comm/i, ['content']],
+  [/hotel|hospitality|culinary/i, ['hospitality']],
+  [/design|fine arts/i, ['design']],
+  [/social work|\bmsw\b/i, ['publicservice']],
+]
+
+/** Titles that fit what the candidate has already entered. Empty until there is something to go on. */
+export function suggestTitles(data: ResumeData, limit = 6): string[] {
+  const soft = new Set(SOFT_SKILLS.map(s => s.toLowerCase()))
+  const skills = skillNames(data.skills).map(s => s.toLowerCase()).filter(s => !soft.has(s))
+  const fromJobs = latestFirst(filledExperience(data)).map(r => classifyRole(r.title)).filter(k => k !== GENERAL.key)
+  const fromSkills = ROLES
+    .map(role => ({ key: role.key, hits: role.skills.filter(s => skills.includes(s.toLowerCase())).length }))
+    .filter(r => r.hits >= 2)
+    .sort((a, b) => b.hits - a.hits)
+    .map(r => r.key)
+  const study = educationText(data)
+  const fromEducation = EDUCATION_FAMILIES.filter(([p]) => p.test(study)).flatMap(([, f]) => f)
+  const families = [...new Set([...fromJobs, ...fromSkills.slice(0, 2), ...fromEducation])].slice(0, 3)
+
+  const skip = new Set([data.targetRole, ...data.otherRoles].map(s => s.trim().toLowerCase()))
+  const lists = families.map(f => titlesOfFamily(f).filter(t => !skip.has(t.toLowerCase())))
+  const out: string[] = []
+  for (let i = 0; i < limit && out.length < limit; i++) {
+    for (const list of lists) if (list[i] && out.length < limit && !out.includes(list[i])) out.push(list[i])
+  }
+  return out
 }
 
 /** Questions only. Achievements are never written for the candidate. */

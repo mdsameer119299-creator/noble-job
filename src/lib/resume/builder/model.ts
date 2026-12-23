@@ -2,8 +2,11 @@
  * Resume builder data model. Pure (no React) so it can be unit tested.
  * Nothing here is persisted or sent anywhere.
  */
+import { parseDate } from './duration'
 
-export type EducationLevel = '' | 'secondary' | 'senior' | 'diploma' | 'graduation' | 'postgraduation' | 'doctorate'
+export type EducationLevel =
+  | '' | 'secondary' | 'senior' | 'diploma' | 'iti' | 'undergraduate' | 'graduation' | 'postgraduation'
+  | 'masters' | 'doctorate' | 'certification' | 'other'
 
 export type EducationKey =
   | 'schoolName' | 'board' | 'stream' | 'course' | 'specialisation' | 'institute' | 'awardingBody'
@@ -20,11 +23,21 @@ export interface EducationField {
 
 export const EDUCATION_LEVELS: { value: Exclude<EducationLevel, ''>; label: string }[] = [
   { value: 'secondary', label: '10th / Secondary' },
-  { value: 'senior', label: '12th / Senior Secondary' },
-  { value: 'diploma', label: 'Diploma / ITI' },
-  { value: 'graduation', label: 'Graduation' },
-  { value: 'postgraduation', label: 'Post Graduation' },
-  { value: 'doctorate', label: 'Doctorate' },
+  { value: 'senior', label: '12th / Higher Secondary' },
+  { value: 'diploma', label: 'Diploma' },
+  { value: 'iti', label: 'ITI' },
+  { value: 'undergraduate', label: 'Undergraduate' },
+  { value: 'graduation', label: 'Graduate' },
+  { value: 'postgraduation', label: 'Postgraduate' },
+  { value: 'masters', label: 'Master’s Degree' },
+  { value: 'doctorate', label: 'PhD / Doctorate' },
+  { value: 'certification', label: 'Professional Certification' },
+  { value: 'other', label: 'Other' },
+]
+
+/** Lowest to highest, so a short certificate never prints above a degree. */
+export const EDUCATION_RANK: Exclude<EducationLevel, ''>[] = [
+  'other', 'certification', 'secondary', 'senior', 'iti', 'diploma', 'undergraduate', 'graduation', 'postgraduation', 'masters', 'doctorate',
 ]
 
 /** Qualification shown read-only for school levels. */
@@ -42,23 +55,33 @@ const school: EducationField[] = [
   score,
 ]
 
+const vocational = (hint: string): EducationField[] => [
+  { key: 'course', label: 'Course / Qualification', required: true, placeholder: hint },
+  { key: 'specialisation', label: 'Specialisation / Trade', placeholder: 'e.g. Electrical' },
+  { key: 'institute', label: 'Institute', placeholder: 'e.g. Government ITI, Lucknow' },
+  { key: 'awardingBody', label: 'Board / Awarding body', placeholder: 'e.g. NCVT, State Board of Technical Education' },
+  year, score,
+]
+const degree = (hint: string): EducationField[] => [
+  { key: 'degree', label: 'Degree', required: true, placeholder: hint },
+  { key: 'specialisation', label: 'Specialisation / Major', placeholder: 'e.g. Accounting' },
+  { key: 'college', label: 'College / Institution', placeholder: 'College name' },
+  { key: 'university', label: 'University', placeholder: 'e.g. University of Delhi' },
+  year, score,
+]
+
 export const EDUCATION_FIELDS: Record<Exclude<EducationLevel, ''>, EducationField[]> = {
   secondary: school,
-  senior: [...school, { key: 'stream', label: 'Stream', placeholder: 'e.g. Science, Commerce, Arts' }],
-  diploma: [
-    { key: 'course', label: 'Course / Qualification', required: true, placeholder: 'e.g. ITI Electrician, Diploma in Civil' },
-    { key: 'specialisation', label: 'Specialisation', placeholder: 'e.g. Electrical' },
-    { key: 'institute', label: 'Institute', placeholder: 'e.g. Government ITI, Lucknow' },
-    { key: 'awardingBody', label: 'Awarding body', placeholder: 'e.g. NCVT, State Board of Technical Education' },
-    year, score,
+  senior: [
+    { key: 'course', label: 'Qualification name', placeholder: 'Class XII' },
+    ...school,
+    { key: 'stream', label: 'Stream', placeholder: 'e.g. Science, Commerce, Arts' },
   ],
-  graduation: [
-    { key: 'degree', label: 'Degree', required: true, placeholder: 'e.g. B.A., B.Com, B.Sc., B.Tech' },
-    { key: 'specialisation', label: 'Specialisation / Major', placeholder: 'e.g. Accounting' },
-    { key: 'college', label: 'College', placeholder: 'College name' },
-    { key: 'university', label: 'University', placeholder: 'e.g. University of Delhi' },
-    year, score,
-  ],
+  diploma: vocational('e.g. Diploma in Civil Engineering'),
+  iti: vocational('e.g. ITI Electrician'),
+  undergraduate: degree('e.g. B.A., B.Com, B.Sc., BCA, B.Tech'),
+  graduation: degree('e.g. B.A., B.Com, B.Sc., B.Tech'),
+  masters: degree('e.g. M.A., M.Sc., M.Com, MBA, MCA, M.Tech'),
   postgraduation: [
     { key: 'degree', label: 'Degree', required: true, placeholder: 'e.g. MBA, M.A., M.Com, M.Tech' },
     { key: 'specialisation', label: 'Specialisation', placeholder: 'e.g. Marketing' },
@@ -71,6 +94,17 @@ export const EDUCATION_FIELDS: Record<Exclude<EducationLevel, ''>, EducationFiel
     { key: 'university', label: 'University / Institution', placeholder: 'University or institution name' },
     { key: 'year', label: 'Completion year', placeholder: 'e.g. 2023' },
     { key: 'thesis', label: 'Thesis / research title', placeholder: 'Title of your thesis' },
+  ],
+  certification: [
+    { key: 'course', label: 'Certification name', required: true, placeholder: 'e.g. Chartered Accountant, CCC (NIELIT)' },
+    { key: 'institute', label: 'Issuing body', placeholder: 'e.g. ICAI, NIELIT' },
+    year, score,
+  ],
+  other: [
+    { key: 'course', label: 'Qualification name', required: true, placeholder: 'Name of your qualification' },
+    { key: 'institute', label: 'Institution', placeholder: 'Institution name' },
+    { key: 'board', label: 'Board / University', placeholder: 'Board or university' },
+    year, score,
   ],
 }
 
@@ -85,7 +119,16 @@ export interface ExperienceRecord {
   duration: string
   responsibilities: string
   achievements: string
+  industry: string
+  employmentType: string
+  department: string
+  seniority: string
 }
+
+/** Internships, training and volunteer work share one shape. */
+export interface EntryRecord { id: string; title: string; organisation: string; period: string; details: string }
+
+export type Profile = '' | 'fresher' | 'experienced'
 
 export interface ProjectRecord { id: string; name: string; details: string }
 
@@ -97,15 +140,36 @@ export interface ResumeData {
   email: string
   phone: string
   location: string
+  /** "I am a fresher" or "I have work experience"; blank is inferred from the work entries. */
+  profile: Profile
+  careerLevel: string
+  employmentPreference: string
+  workPreference: string
+  /** Other job titles the candidate would also take. */
+  otherRoles: string[]
+  /** Print other roles and preferences under the name. */
+  showPreferences: boolean
+  /** Professional summary (experienced). */
+  summary: string
+  /** Career objective (freshers). */
   objective: string
   education: EducationRecord[]
   experience: ExperienceRecord[]
   projects: ProjectRecord[]
+  internships: EntryRecord[]
+  training: EntryRecord[]
+  volunteering: EntryRecord[]
   skills: string
+  /** Show skills under Technical and Soft headings. */
+  groupSkills: boolean
   certifications: string
   languages: string
   awards: string
   interests: string
+  achievements: string
+  memberships: string
+  publications: string
+  references: string
   /** Opt-in declaration and signature lines; off unless the candidate asks. */
   declaration: boolean
 }
@@ -125,16 +189,25 @@ export function emptyEducation(id = newId('edu')): EducationRecord {
   return { id, level: '', ...BLANK_EDUCATION }
 }
 export function emptyExperience(id = newId('exp')): ExperienceRecord {
-  return { id, title: '', company: '', start: '', end: '', current: false, duration: '', responsibilities: '', achievements: '' }
+  return {
+    id, title: '', company: '', start: '', end: '', current: false, duration: '', responsibilities: '', achievements: '',
+    industry: '', employmentType: '', department: '', seniority: '',
+  }
 }
 export function emptyProject(id = newId('prj')): ProjectRecord {
   return { id, name: '', details: '' }
 }
+export function emptyEntry(id = newId('ent')): EntryRecord {
+  return { id, title: '', organisation: '', period: '', details: '' }
+}
 export function emptyResume(): ResumeData {
   return {
-    fullName: '', targetRole: '', industry: '', email: '', phone: '', location: '', objective: '',
-    education: [emptyEducation('edu-first')], experience: [], projects: [],
-    skills: '', certifications: '', languages: '', awards: '', interests: '', declaration: false,
+    fullName: '', targetRole: '', industry: '', email: '', phone: '', location: '',
+    profile: '', careerLevel: '', employmentPreference: '', workPreference: '', otherRoles: [], showPreferences: false,
+    summary: '', objective: '',
+    education: [emptyEducation('edu-first')], experience: [], projects: [], internships: [], training: [], volunteering: [],
+    skills: '', groupSkills: false, certifications: '', languages: '', awards: '', interests: '',
+    achievements: '', memberships: '', publications: '', references: '', declaration: false,
   }
 }
 
@@ -159,6 +232,10 @@ export const isEducationBlank = (r: EducationRecord) =>
 export const isExperienceBlank = (r: ExperienceRecord) =>
   [r.title, r.company, r.start, r.end, r.duration, r.responsibilities, r.achievements].every(v => !v.trim())
 
+/** A suggested achievement with a blank the candidate has not filled in yet. */
+export const hasBlank = (text: string) => /_{3}/.test(text)
+const BLANK_MESSAGE = 'Fill in each blank (___) with your own figure or detail, or delete that line.'
+
 /** Errors keyed by field id (`fullName`, `<recordId>.board`, …). */
 export function validateResume(data: ResumeData, currentYear = new Date().getFullYear()): Record<string, string> {
   const errors: Record<string, string> = {}
@@ -166,6 +243,20 @@ export function validateResume(data: ResumeData, currentYear = new Date().getFul
   if (!data.targetRole.trim()) errors.targetRole = 'Enter the job role you want.'
   const email = data.email.trim()
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Check the email address, or leave it blank.'
+  const phone = data.phone.trim()
+  if (phone && !/^\+?[\d\s().\/,-]{6,30}$/.test(phone)) errors.phone = 'Use digits only, e.g. 98765 43210, or leave it blank.'
+
+  const jobs = data.experience.filter(r => !isExperienceBlank(r))
+  if (data.profile === 'experienced' && !jobs.length) {
+    errors.experience = 'Add at least one job, or choose “I am a Fresher”.'
+  }
+  for (const job of jobs) {
+    const start = parseDate(job.start)
+    const end = parseDate(job.end)
+    if (!job.current && start && end && end.index < start.index) errors[`${job.id}.end`] = 'The end date is before the start date.'
+    if (hasBlank(job.achievements)) errors[`${job.id}.achievements`] = BLANK_MESSAGE
+  }
+  if (hasBlank(data.achievements)) errors.achievements = BLANK_MESSAGE
 
   // Untouched extra rows are ignored, but at least one qualification is needed.
   const filled = data.education.filter(r => !isEducationBlank(r))
