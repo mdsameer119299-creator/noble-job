@@ -1,0 +1,63 @@
+/* A4 resume pages. Screen preview and print use the same page boxes. */
+.rb-page {
+  --rb-scale: 1;
+  --rb-gap: 0px;
+  position: relative;
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  display: flex;
+  overflow: hidden;
+  background: #fff;
+  color: #1f2937;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: calc(10.5pt * var(--rb-scale));
+  line-height: 1.45;
+  text-align: left;
+}
+.rb-main, .rb-side { box-sizing: border-box; min-width: 0; padding: 14mm 0; overflow-wrap: anywhere; }
+.rb-single-column .rb-main { width: 100%; padding-left: 16mm; padding-right: 16mm; }
+.rb-two-column .rb-side { width: 66mm; flex: none; background: #102653; color: #eef2ff; padding-left: 8mm; padding-right: 7mm; }
+.rb-two-column .rb-main { flex: 1; padding-left: 9mm; padding-right: 11mm; }
+
+/* Spacing is padding (not margin) so measured heights include it. */
+.rb-block { display: flow-root; padding-bottom: calc(3mm * var(--rb-scale) + var(--rb-gap)); }
+.rb-part { display: flow-root; padding-bottom: 1mm; }
+.rb-page p, .rb-page h1, .rb-page h3 { margin: 0; font-family: inherit; }
+
+.rb-header { display: flow-root; padding-bottom: calc(5mm * var(--rb-scale) + var(--rb-gap)); }
+.rb-name { color: #102653; font-size: 2.3em; line-height: 1.15; font-weight: 700; }
+.rb-role { color: #1847d4; font-size: 1.22em; font-weight: 700; padding-top: 1mm; }
+.rb-contact { color: #475569; font-size: 0.95em; padding-top: 2mm; white-space: pre-wrap; }
+.rb-single-column .rb-header { border-bottom: 2px solid #1847d4; margin-bottom: 4mm; padding-bottom: 3mm; }
+.rb-single-column .rb-name, .rb-single-column .rb-role { text-align: left; }
+
+.rb-page .rb-h {
+  font-size: 0.98em; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #1847d4;
+  border-bottom: 1px solid #c7d2fe; padding-bottom: 1mm; margin-bottom: 2mm;
+}
+.rb-page .rb-side .rb-h { color: #fff; border-color: #4b64a8; }
+.rb-title { font-weight: 700; color: #111827; }
+.rb-meta { color: #4b5563; font-size: 0.95em; }
+.rb-sub { font-weight: 700; font-size: 0.95em; padding-top: 1mm; }
+.rb-p { white-space: pre-line; }
+.rb-li { position: relative; padding-left: 1.1em; }
+.rb-li::before { content: '•'; position: absolute; left: 0.1em; }
+.rb-side .rb-meta, .rb-side .rb-title { color: #eef2ff; }
+
+.rb-measure { position: absolute; left: -10000px; top: 0; visibility: hidden; pointer-events: none; }
+.rb-measure .rb-page { height: auto; overflow: visible; align-items: flex-start; }
+
+.rb-screen { width: 210mm; }
+.rb-screen .rb-page { box-shadow: 0 8px 30px rgba(15, 23, 42, 0.14); margin-bottom: 14px; }
+.rb-print-root { display: none; }
+
+@media print {
+  @page { size: A4; margin: 0; }
+  body:has(> .rb-print-root) { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; }
+  body:has(> .rb-print-root) > *:not(.rb-print-root) { display: none !important; }
+  .rb-print-root { display: block; }
+  .rb-print-root, .rb-print-root * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .rb-print-root .rb-page { height: 297mm; break-after: page; break-inside: avoid; }
+  .rb-print-root .rb-page:last-child { break-after: auto; }
+}
