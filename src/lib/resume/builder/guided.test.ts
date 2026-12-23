@@ -1,7 +1,7 @@
 /** Guided builder logic: job titles, role suggestions, new fields.  npm run test:resume-builder */
 import assert from 'node:assert/strict'
 import { JOB_CATEGORIES, ALL_TITLES, familyOfTitle } from './jobTitles'
-import { GENERAL, classifyRole, roleByKey, seniorityOf } from './roles'
+import { GENERAL, ROLES, classifyRole, roleByKey, seniorityOf } from './roles'
 import { extrasFor } from './roleExtras'
 import { formatEntry, parseEntries, skillNames } from './entries'
 import {
@@ -9,7 +9,8 @@ import {
   type ResumeData,
 } from './model'
 import { dutySuggestions, interestSuggestions, skillSuggestions, certificationSuggestions, suggestTitles } from './generate'
-import { objectiveOptions, objectiveText, professionalOptions, professionalText, primaryKind } from './summary'
+import { objectiveGroups, objectiveOptions, objectiveText, professionalGroups, professionalOptions, professionalText, primaryKind } from './summary'
+import { ROLE_AIMS, inSentence } from './phrases'
 import { assistPayload } from './assist'
 import { groupSkills, headerPreferences, personalDetails, orderedEducation, experienceMeta } from './content'
 import { resumeGuide } from './guide'
@@ -161,6 +162,93 @@ test('an experienced candidate gets a professional summary from their own facts'
   assert.ok(!/\(Advanced\)|Power BI|SAP|increased|award/i.test(all), all)
   assert.equal(objectiveText(data), '')
   assert.equal(objectiveText({ ...data, objective: 'My own words.' }), 'My own words.')
+})
+
+/** Reads like a person wrote it: no joined-up form fields, no claims the candidate did not make. */
+function readsWell(text: string) {
+  assert.ok(/^[A-Z]/.test(text) && text.endsWith('.'), text)
+  assert.ok(!/undefined|\s{2}|\.\.| [,.]|\band and\b|, and,|\(|:|_/.test(text), text)
+  assert.ok(!/Completed |Project work|Skills include|Key skills|Total experience|Works with |Career has/.test(text), text)
+  assert.ok(!/hard ?working|highly motivated|proven|excellent|expert|results.driven|dynamic|passionate/i.test(text), text)
+  assert.ok(!/\ba [AEIO][a-z]|\ba (HR|SEO|MIS|MBA|M\.)|\ban (B\.|U[IX])/.test(text), text)
+}
+const schoolLeaver = () => person({ targetRole: 'Admin Executive', profile: 'fresher', industry: 'Accounting & Audit',
+  skills: 'MS Office, Communication, Email handling, Time management',
+  education: [edu({ level: 'senior', schoolName: 'Green Valley School', board: 'CBSE', year: '2020', score: '78' })],
+  projects: [{ id: 'p', name: 'Office filing tracker', details: '' }] })
+
+test('a career objective is written as proper sentences, not a list of form entries', () => {
+  const options = objectiveOptions(schoolLeaver(), NOW)
+  assert.ok(options.length >= 12, String(options.length))
+  assert.equal(new Set(options).size, options.length)
+  for (const text of options) {
+    readsWell(text)
+    // School and projects have their own sections; the objective is about the job.
+    assert.ok(!/Class XII|Green Valley|filing tracker/.test(text), text)
+    const words = text.split(' ').length
+    assert.ok(words >= 10 && words <= 65, `${words}: ${text}`)
+  }
+  assert.ok(options[0].includes('MS Office and email handling'), options[0])
+  assert.ok(options[0].includes('communication and time management'), options[0])
+  assert.ok(options.some(o => /your organisation/.test(o)))
+  // The skills are not recited in the same words every time.
+  const listed = options.filter(o => /my skills in/i.test(o)).length
+  assert.ok(listed <= options.length / 2, `${listed} of ${options.length} say "my skills in"`)
+  assert.ok(options.every(o => !o.includes('as well as my strengths')))
+})
+test('industries read naturally inside a sentence', () => {
+  const text = (industry: string) => objectiveOptions(person({ targetRole: 'Clerk', profile: 'fresher', industry }), NOW).join(' ')
+  assert.ok(text('Accounting & Audit').includes('in the accounting and audit industry'))
+  assert.ok(text('FMCG').includes('in the FMCG industry'))
+  assert.ok(text('BPO & Call Centre').includes('in the BPO and call centre industry'))
+  assert.ok(text('Government & Public Sector').includes('in the government and public sector.') || text('Government & Public Sector').includes('in the government and public sector '))
+  assert.ok(text('Tata Motors dealership').includes('Tata Motors dealership'))
+})
+test('wordings come in styles, and the short ones are short', () => {
+  for (const groups of [objectiveGroups(schoolLeaver(), NOW), professionalGroups(person({ targetRole: 'Clerk', experience: [job('Clerk')] }), NOW)]) {
+    assert.deepEqual(groups.map(g => g.label), ['Professional', 'Simple English', 'Short'])
+    for (const g of groups) assert.ok(g.options.length >= 3, `${g.label} ${g.options.length}`)
+    for (const text of groups[2].options) assert.ok(text.split(' ').length <= 36, text)
+  }
+})
+test('the objective says what the chosen job is for', () => {
+  const family = (title: string) => objectiveOptions(person({ targetRole: title, profile: 'fresher' }), NOW).join(' ')
+  assert.ok(family('Accountant').includes(ROLE_AIMS.accounts))
+  assert.ok(family('School Teacher').includes(ROLE_AIMS.teaching))
+  assert.ok(!family('School Teacher').includes(ROLE_AIMS.accounts))
+  for (const r of ROLES) assert.ok(ROLE_AIMS[r.key], `no aim for ${r.key}`)
+})
+test('a degree or an internship is woven in; nothing is claimed without one', () => {
+  const none = objectiveOptions(person({ targetRole: 'Accountant', profile: 'fresher' }), NOW).join(' ')
+  assert.ok(!/Having|pursuing|skills in|strengths in/.test(none), none)
+  const degree = person({ targetRole: 'Accountant', profile: 'fresher', education: [edu({ level: 'graduation', degree: 'B.Com', year: '2020' })] })
+  assert.ok(objectiveOptions(degree, NOW).some(o => o.startsWith('Having completed my B.Com, I ')))
+  const studying = person({ ...degree, education: [edu({ level: 'graduation', degree: 'B.Com', year: '2099' })] })
+  assert.ok(objectiveOptions(studying, NOW).some(o => o.startsWith('Currently pursuing my B.Com, I ')))
+  const intern = person({ ...degree, internships: [{ ...emptyEntry(), title: 'Accounts Intern', organisation: 'Sample Traders' }] })
+  assert.ok(objectiveOptions(intern, NOW)[0].startsWith('Having worked as an Accounts Intern at Sample Traders, I '), objectiveOptions(intern, NOW)[0])
+})
+test('skills read naturally inside a sentence', () => {
+  assert.equal(inSentence('Email Handling'), 'email handling')
+  assert.equal(inSentence('Time management'), 'time management')
+  assert.equal(inSentence('Attention to Detail'), 'attention to detail')
+  for (const name of ['MS Excel', 'Tally', 'GST', 'Google Analytics', 'Adobe Photoshop', 'Power BI', 'KYC Documentation', 'Node.js', 'C++']) {
+    assert.ok(inSentence(name).startsWith(name.split(' ')[0]), inSentence(name))
+  }
+})
+test('every wording reads well for every kind of job, fresher or experienced', () => {
+  const titles = ['HR Executive', 'SEO Executive', 'UI Designer', 'MIS Executive', ...JOB_CATEGORIES.flatMap(c => c.titles.slice(0, 3))]
+  for (const title of titles) {
+    const skills = roleByKey(classifyRole(title)).skills.slice(0, 5).join(', ')
+    for (const over of [{}, { skills }, { skills, industry: 'Retail', education: [edu({ level: 'masters', degree: 'M.Com', year: '2019' })] }]) {
+      objectiveOptions(person({ targetRole: title, profile: 'fresher', ...over }), NOW).forEach(readsWell)
+      const worked = person({ targetRole: title, profile: 'experienced', ...over, experience: [
+        job('Office Assistant', { start: 'Jan 2020', end: 'Dec 2022' }),
+        job(title, { start: 'Jan 2023', current: true, responsibilities: 'Prepared daily reports\nHandled customer calls' })] })
+      objectiveOptions(worked, NOW).forEach(readsWell)
+      professionalOptions(worked, NOW).forEach(readsWell)
+    }
+  }
 })
 
 test('every job choice shows on the resume unless the candidate hides it', () => {
