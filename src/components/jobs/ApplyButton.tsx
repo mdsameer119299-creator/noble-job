@@ -10,7 +10,7 @@ interface ApplyButtonProps {
    * The honest application state of this job — `applyStateFor(board, job, company)`
    * (src/lib/jobs/applyRoute.ts). It decides WHAT is rendered:
    *   employer → "Apply Now": NobleJob's on-site flow; the application reaches the employer.
-   *   external → a link to the genuine source's own application page (we do not receive it).
+   *   external → Noble Job's internal application form; held for admin review.
    *   sample   → a disabled control on a demo listing (no application is collected).
    *   closed   → the job is no longer open: no apply action.
    *   listing  → information only: NO apply action at all.
@@ -68,33 +68,8 @@ export function ApplyButton({ jobId, state, title, company, location, salary, bo
     )
   }
 
-  if (state.kind === 'external' && state.href) {
-    return (
-      <div>
-        <a
-          href={state.href}
-          target="_blank"
-          rel="noopener noreferrer nofollow"
-          style={{
-            display: 'inline-block',
-            background: '#1847d4',
-            color: '#fff',
-            padding: '10px 22px',
-            borderRadius: 10,
-            fontWeight: 800,
-            fontSize: 14,
-            textDecoration: 'none',
-            ...wide,
-          }}
-        >
-          {state.cta}
-        </a>
-        <p style={noteStyle}>{state.note}</p>
-      </div>
-    )
-  }
 
-  if (state.kind !== 'employer') {
+  if (state.kind !== 'employer' && state.kind !== 'external') {
     if (state.kind === 'closed') {
       return <p style={{ ...noteStyle, marginTop: 0, color: '#334155', fontWeight: 600 }}>{state.note}</p>
     }
