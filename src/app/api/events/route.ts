@@ -7,6 +7,7 @@ import { isSameOrigin, clientIp } from "@/lib/utils/requestGuards"
 import { rateLimit } from "@/lib/utils/rateLimit"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Json } from "@/types/supabase"
+import { ACQ_EVENT_NAMES } from "@/lib/analytics/events"
 
 export const runtime = "nodejs"
 
@@ -22,20 +23,7 @@ export const runtime = "nodejs"
  * limited, stored without any account id, and written by the server only. See docs/RESUME_BUILDER_ANALYTICS.md.
  */
 
-const ALLOWED = new Set([
-  "resume_cta_opened",
-  "resume_upload",
-  "resume_parsed",
-  "resume_score_generated",
-  "resume_mode_selected",
-  "resume_workspace_viewed",
-  "resume_file_selected",
-  "resume_build_method_selected",
-  "resume_tailor_target_entered",
-  "resume_signin_requested",
-  "job_alert_subscribed",
-  "first_application",
-])
+const ALLOWED = new Set<string>(ACQ_EVENT_NAMES)
 
 type Body = {
   event?: unknown
