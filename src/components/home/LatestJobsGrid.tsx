@@ -104,10 +104,13 @@ function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
 const initials = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, n).toUpperCase()
 
 /** A real, actionable job → a grid item. Only real values are rendered (no "Competitive"/"India" filler). */
-function toItem(j: FeaturedJobCard, badge?: string): LjItem {
+function toItem(j: FeaturedJobCard, badge?: string): LjItem | null {
+  const destination = featuredCardLink(j)
+  // Never render a vacancy card with a guessed/fallback destination.
+  if (!destination) return null
   return {
-    href: featuredCardLink(j)?.href || (j.board === 'private' ? '/jobs/private' : j.board === 'wfh' ? '/jobs/wfh' : '/jobs/abroad'),
-    external: featuredCardLink(j)?.external,
+    href: destination.href,
+    external: destination.external,
     logo: initials(j.company, 3),
     logoColor: j.color || '#1847d4',
     title: j.title,
@@ -135,9 +138,11 @@ export async function LatestJobsGrid() {
     getLatestJobCards('abroad', 8),
     getGovtJobs('latest').catch(() => []),
   ])
-  const privateJobs: LjItem[] = privateCards.map(j => toItem(j))
-  const wfhJobs: LjItem[] = wfhCards.map(j => toItem(j, 'WFH'))
-  const abroadJobs: LjItem[] = abroadCards.map(j => toItem(j))
+  const linkableItems = (cards: FeaturedJobCard[], badge?: string): LjItem[] =>
+    cards.map(j => toItem(j, badge)).filter((item): item is LjItem => item !== null)
+  const privateJobs = linkableItems(privateCards)
+  const wfhJobs = linkableItems(wfhCards, 'WFH')
+  const abroadJobs = linkableItems(abroadCards)
   const govtJobs: LjItem[] = filterActionable(govtPool, 'govt').slice(0, 8).map(j => ({
     href: `/jobs/govt/${j.slug || j.id}`,
     logo: initials(String(j.short || j.org || ''), 4),
