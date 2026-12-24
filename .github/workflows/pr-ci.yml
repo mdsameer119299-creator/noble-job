@@ -46,6 +46,9 @@ jobs:
       - name: Provenance tests
         run: npm run test:provenance
 
+      - name: Job category mapping tests
+        run: npm run test:job-mapper
+
       - name: Candidate-acquisition tests
         run: npm run test:acq
 
