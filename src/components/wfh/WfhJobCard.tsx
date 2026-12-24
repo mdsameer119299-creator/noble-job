@@ -26,7 +26,7 @@ export function WfhJobCard({ job, onClick }: WfhJobCardProps) {
   // is shown via the same `applyStateFor` + `ApplyButton`.
   const isSample = classifyProvenance(job) === 'SYNTHETIC'
   const apply = applyStateFor('wfh', job, job.company)
-  const canApply = isActiveStatus(job.jobStatus) && !isSample && apply.kind === 'employer' && isActionableJob(job, 'wfh')
+  const canApply = isActiveStatus(job.jobStatus) && !isSample && (apply.kind === 'employer' || apply.kind === 'external') && isActionableJob(job, 'wfh')
   const [applyOpen, setApplyOpen] = useState(false)
   const [applied, setApplied] = useState(false)
 
@@ -132,6 +132,8 @@ export function WfhJobCard({ job, onClick }: WfhJobCardProps) {
       open={applyOpen}
       onClose={() => setApplyOpen(false)}
       jobId={job.id}
+      source={job.source}
+      sourceUrl={job.apply_url || job.applyUrl}
       board="wfh"
       title={job.title}
       company={job.company}
