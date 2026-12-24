@@ -7,25 +7,41 @@
  */
 
 const CATEGORY_RULES: Array<{ pattern: RegExp; label: string }> = [
-  { pattern: /driver|driving|delivery|courier|transport|fleet|logistics|supply chain|warehouse|shipping/, label: "Logistics / Transportation" },
-  { pattern: /manufactur|production|factory|assembly|quality control|maintenance|industrial|technician|mechanic/, label: "Manufacturing / Operations" },
-  { pattern: /hospitality|hotel|restaurant|food service|chef|cook|housekeep|tourism|travel/, label: "Hospitality / Food Services" },
-  { pattern: /health|medical|nurs|clinical|pharma|pharmacy|dental|caregiver|healthcare/, label: "Healthcare / Medical" },
-  { pattern: /education|teach|teacher|tutor|training|academic|school|university|instructor/, label: "Education / Training" },
+  { pattern: /security guard|security officer/, label: "Security Guard" },
+  { pattern: /driver|driving/, label: "Driver" },
+  { pattern: /delivery boy|delivery rider|courier|last mile/, label: "Delivery Boy" },
+  { pattern: /warehouse|inventory|dispatch|loader|packing/, label: "Warehouse Staff" },
+  { pattern: /logistics|supply chain|transport|fleet|shipping/, label: "Logistics / Delivery" },
+  { pattern: /housekeep|maid|cleaning/, label: "Housekeeping" },
+  { pattern: /chef|cook|food service|restaurant/, label: "Cook" },
+  { pattern: /electrician/, label: "Electrician" },
+  { pattern: /plumb/, label: "Plumber" },
+  { pattern: /carpenter/, label: "Carpenter" },
+  { pattern: /welder/, label: "Welder" },
+  { pattern: /mechanic|maintenance technician/, label: "Mechanic" },
+  { pattern: /factory worker|factory|production|manufactur|assembly|industrial/, label: "Factory Worker" },
+  { pattern: /helper|general labour|laborer|labourer/, label: "Helper" },
+  { pattern: /reception|front desk/, label: "Receptionist" },
+  { pattern: /telecaller|call cent|contact cent/, label: "Telecaller" },
+  { pattern: /cashier/, label: "Cashier" },
+  { pattern: /retail|shop assistant|store associate|merchandis/, label: "Retail / Sales" },
+  { pattern: /nurs|clinical|medical|pharma|pharmacy|dental|caregiver|healthcare|lab technician/, label: "Healthcare" },
+  { pattern: /education|teach|teacher|tutor|training|academic|school|university|instructor/, label: "Teaching / Education" },
   { pattern: /legal|lawyer|attorney|compliance|paralegal|regulatory/, label: "Legal / Compliance" },
-  { pattern: /human resources|\bhr\b|recruit|people|talent/, label: "HR / Recruitment" },
+  { pattern: /human resources|\\bhr\\b|recruit|people|talent/, label: "HR / Recruitment" },
   { pattern: /finance|account|banking|bookkeep|audit|taxation/, label: "Finance / Accounts" },
-  { pattern: /admin|administration|office|clerical|secretary|reception|back office/, label: "Admin / Office Support" },
-  { pattern: /customer support|customer service|customer success|call cent|helpdesk|contact cent/, label: "Customer Support" },
-  { pattern: /sales|business development|\bbiz ?dev\b|retail|merchandis|cashier|store associate/, label: "Sales / Retail" },
-  { pattern: /market|growth|seo|brand|public relations|\bpr\b/, label: "Sales / Marketing" },
+  { pattern: /admin|administration|office|clerical|secretary|back office/, label: "Operations" },
+  { pattern: /customer support|customer service|customer success|helpdesk/, label: "Customer Support" },
+  { pattern: /sales|business development|\\bbiz ?dev\\b/, label: "Sales / Marketing" },
+  { pattern: /market|growth|seo|brand|public relations/, label: "Sales / Marketing" },
   { pattern: /design|ux|ui|graphic|creative|illustrat|animation/, label: "Design / Creative" },
-  { pattern: /content|writ|copy|editor|journal|translation/, label: "Content / Communications" },
-  { pattern: /data|analyst|machine learning|\bml\b|\bai\b|research/, label: "Data / Analytics" },
+  { pattern: /content|writ|copy|editor|journal|translation/, label: "Content Writing" },
+  { pattern: /data|analyst|machine learning|\\bml\\b|\\bai\\b|research/, label: "Data / Analytics" },
   { pattern: /product management|product manager/, label: "Product Management" },
   { pattern: /devops|infra|cloud|sre|platform|site reliability/, label: "DevOps / Cloud" },
   { pattern: /security|cyber/, label: "Cybersecurity" },
-  { pattern: /engineer|developer|software|programming|it |information technology/, label: "IT / Software" },
+  { pattern: /engineer|developer|software|programming|information technology/, label: "IT / Software" },
+  { pattern: /consult/, label: "Consulting" },
 ]
 
 export function mapCategory(categories?: string[]): string {
@@ -34,7 +50,7 @@ export function mapCategory(categories?: string[]): string {
     .map(value => value.toLowerCase().replace(/[-_/]+/g, " "))
     .join(" ")
     .trim()
-  if (!combined) return "Other / General"
+  if (!combined) return "Operations"
 
   for (const rule of CATEGORY_RULES) {
     if (rule.pattern.test(combined)) return rule.label
