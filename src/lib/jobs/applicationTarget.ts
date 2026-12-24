@@ -48,6 +48,7 @@ export function applicationTargetVerdict(input: {
   /** The job's row in its own table, or null when it isn't there. */
   row: ApplicationTargetRow | null | undefined
   externalSource?: boolean
+  jobId?: string
   sourceUrl?: string
 }): ApplicationTargetVerdict {
   if (input.sample) return refuse("sample", "This is a sample listing and is not accepting applications.")
@@ -56,7 +57,7 @@ export function applicationTargetVerdict(input: {
   }
   if (input.externalSource) {
     const url = (input.sourceUrl ?? "").trim()
-    if (!/^https:\/\//i.test(url) || !/^himalayas:/i.test(String((input as { jobId?: string }).jobId ?? ""))) {
+    if (!/^https:\/\//i.test(url) || !/^himalayas:/i.test(String(input.jobId ?? ""))) {
       return refuse("unknown-job", "This external listing could not be verified. Please refresh and try again.")
     }
     return { ok: true, employerId: null, external: true }
