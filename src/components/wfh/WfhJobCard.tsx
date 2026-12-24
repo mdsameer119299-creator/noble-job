@@ -132,8 +132,8 @@ export function WfhJobCard({ job, onClick }: WfhJobCardProps) {
       open={applyOpen}
       onClose={() => setApplyOpen(false)}
       jobId={job.id}
-      source={job.source}
-      sourceUrl={job.apply_url || job.applyUrl}
+      source="Himalayas (Verified Remote)"
+      sourceUrl={job.apply_url}
       board="wfh"
       title={job.title}
       company={job.company}
