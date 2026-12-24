@@ -44,7 +44,7 @@ const SOURCE = "2026-08-01T05:30:00.000Z"
 const DESC =
   "We are looking for an Accounts Executive to maintain the company ledgers in Tally and reconcile vendor and bank statements every month.\n\n" +
   "The role reports to the finance manager and handles GST filing support, invoice processing and monthly closing for our Delhi office."
-const REAL_URL = "https://careers.gulfbuild.example/apply/1"
+const REAL_URL = "https://careers.gulfbuild.com/apply/1"
 
 const privateJob = (over: Obj = {}) =>
   ({
@@ -87,41 +87,37 @@ test("EMPLOYER job with an owner → route 'employer' on every board", () => {
 test("EMPLOYER without an owning employer is not genuine → 'none' (its application would reach nobody)", () => {
   assert.equal(applyRouteFor("private", privateJob({ employer_id: undefined }) as never), "none")
 })
-// Policy (applyRoute.ts, "Keep private WFH and abroad applications on Noble Job"):
-// a sourced / aggregated Private, WFH or Abroad listing is informational until its
-// employer posts it on Noble Job — it never gets an application route (no Apply
-// action, no JobPosting), REAL external URL or not. "external" now only ever comes
-// from `govtApplyRoute` (below). The record is still RENDERABLE — shown as an
-// informational listing (see the "informational, no evidence lost" tests further
-// down) — this section only covers the *route* (can a candidate apply through it).
-test("aggregated / curated jobs are informational on Private / WFH → route 'none' even with a REAL external URL (never a NobleJob form, never sent to the source)", () => {
-  assert.equal(applyRouteFor("private", privateJob({ provenance: "AGGREGATED", employer_id: undefined, source: "himalayas", applyUrl: REAL_URL }) as never), "none")
-  assert.equal(applyRouteFor("private", privateJob({ provenance: "CURATED", employer_id: undefined, source: "curated by editorial", applyUrl: REAL_URL }) as never), "none")
-  assert.equal(applyRouteFor("wfh", wfhJob({ provenance: "AGGREGATED", employer_id: undefined, source: "himalayas", apply_url: REAL_URL }) as never), "none")
+// Genuine sourced listings with a validated source URL may enter Noble Job's
+// internal application queue for admin review. They are never described as delivered
+// to the external employer, and never receive JobPosting directApply.
+test("aggregated / curated jobs with a real source URL use Noble Job admin-review route", () => {
+  assert.equal(applyRouteFor("private", privateJob({ provenance: "AGGREGATED", employer_id: undefined, source: "himalayas", applyUrl: REAL_URL }) as never), "external")
+  assert.equal(applyRouteFor("private", privateJob({ provenance: "CURATED", employer_id: undefined, source: "curated by editorial", applyUrl: REAL_URL }) as never), "external")
+  assert.equal(applyRouteFor("wfh", wfhJob({ provenance: "AGGREGATED", employer_id: undefined, source: "himalayas", apply_url: REAL_URL }) as never), "external")
 })
-test("aggregated / curated with a placeholder or missing URL → also 'none' (no destination, no employer)", () => {
-  for (const url of ["#", "", "https://example.com/jobs/1", "ftp://x.y/z", REAL_URL]) {
+test("aggregated / curated with placeholder or missing URL have no application route", () => {
+  for (const url of ["#", "", "https://example.com/jobs/1", "ftp://x.y/z"]) {
     assert.equal(applyRouteFor("private", privateJob({ provenance: "AGGREGATED", employer_id: undefined, source: "himalayas", applyUrl: url }) as never), "none", url)
     assert.equal(applyRouteFor("wfh", wfhJob({ provenance: "CURATED", employer_id: undefined, source: "curated by editorial", apply_url: url }) as never), "none", url)
   }
 })
-test("abroad AGGREGATED is informational too → route 'none' whether or not it has a real URL", () => {
-  assert.equal(applyRouteFor("abroad", abroadJob() as never), "none")
+test("abroad AGGREGATED with a real URL uses admin review; missing / placeholder URL is rejected", () => {
+  assert.equal(applyRouteFor("abroad", abroadJob() as never), "external")
   assert.equal(applyRouteFor("abroad", abroadJob({ apply_url: "#" }) as never), "none")
   assert.equal(applyRouteFor("abroad", abroadJob({ apply_url: "" }) as never), "none")
-  assert.equal(applyRouteFor("abroad", abroadJob({ provenance: "CURATED", source: "curated by editorial" }) as never), "none")
+  assert.equal(applyRouteFor("abroad", abroadJob({ provenance: "CURATED", source: "curated by editorial", apply_url: REAL_URL }) as never), "external")
 })
-test("informational ≠ hidden: aggregated / curated WITH real-URL evidence stays RENDERABLE (an unverifiable claim — no employer AND no real URL — is what gets hidden)", () => {
+test("sourced listings remain renderable and become actionable only with genuine source URL evidence", () => {
   const aggPrivate = privateJob({ provenance: "AGGREGATED", employer_id: undefined, source: "himalayas", applyUrl: REAL_URL })
-  assert.equal(isRenderableJob(aggPrivate as never, "private"), true, "shown as an informational listing")
-  assert.equal(isActionableJob(aggPrivate as never, "private"), false, "but not actionable — no apply route")
+  assert.equal(isRenderableJob(aggPrivate as never, "private"), true)
+  assert.equal(isActionableJob(aggPrivate as never, "private"), true)
   const aggAbroad = abroadJob()
   assert.equal(isRenderableJob(aggAbroad as never, "abroad"), true)
-  assert.equal(isActionableJob(aggAbroad as never, "abroad"), false)
+  assert.equal(isActionableJob(aggAbroad as never, "abroad"), true)
   const noEvidence = abroadJob({ apply_url: "" })
-  assert.equal(isRenderableJob(noEvidence as never, "abroad"), false, "no employer and no real URL → nothing to vouch for, hidden")
+  assert.equal(isRenderableJob(noEvidence as never, "abroad"), false, "no employer and no real URL → hidden")
   const unownedEmployer = privateJob({ employer_id: undefined })
-  assert.equal(isRenderableJob(unownedEmployer as never, "private"), false, "claims 'employer' provenance but no employer owns it → hidden")
+  assert.equal(isRenderableJob(unownedEmployer as never, "private"), false)
 })
 test("sample / unclassified jobs → 'none' (disabled or no action)", () => {
   assert.equal(applyRouteFor("private", privateJob({ provenance: "SYNTHETIC" }) as never), "none")
@@ -158,7 +154,7 @@ test("a govt row with a real recruiting-body URL → OFFICIAL and 'external'; th
 
 /* ───────────────────────────── JobPosting is gated on the route ───────────────────────────── */
 
-test("private / WFH: employer flow → JobPosting with directApply TRUE; aggregated / curated (even with an external Apply link) → NO JobPosting", () => {
+test("private / WFH: employer flow → JobPosting with directApply TRUE; aggregated / curated (even when accepted for admin review) → NO JobPosting", () => {
   const p = asObj(buildPrivateJobPosting(privateJob(), c(privateJob(), "private")))
   assert.equal(p.directApply, true)
   assert.equal(asObj(buildWfhJobPosting(wfhJob(), c(wfhJob() as never, "wfh"))).directApply, true)
@@ -167,8 +163,8 @@ test("private / WFH: employer flow → JobPosting with directApply TRUE; aggrega
   const aggW = wfhJob({ provenance: "AGGREGATED", employer_id: undefined, source: "himalayas", apply_url: REAL_URL })
   assert.equal(buildWfhJobPosting(aggW, c(aggW as never, "wfh")), null)
 })
-test("abroad: aggregated (informational) → NO JobPosting, real URL or not; only the employer route ever emits one, with directApply TRUE", () => {
-  for (const over of [{}, { provenance: "CURATED", source: "curated by editorial" }, { apply_url: "#" }, { apply_url: "" }]) {
+test("abroad: aggregated admin-review applications → NO JobPosting; only employer route emits one, with directApply TRUE", () => {
+  for (const over of [{}, { provenance: "CURATED", source: "curated by editorial" }]) {
     const j = abroadJob(over)
     assert.equal(buildAbroadJobPosting(j, c(j as never, "abroad")), null, JSON.stringify(over))
   }
@@ -189,12 +185,13 @@ test("directApply is true ONLY for the employer route across every builder", () 
   // Aggregated abroad (no employer) is informational — it never reaches the schema.
   assert.equal(buildAbroadJobPosting(abroadJob(), c(abroadJob() as never, "abroad")), null)
 })
-test("the apply control and JobPosting use ONE decision: every apply control renders applyStateFor; the link out exists only for the 'external' state, never href='#'", () => {
+test("the apply control and JobPosting use ONE decision: sourced applications open the internal modal, never an external href or href='#'", () => {
   const src = strip(read("src/components/abroad/AbroadApplySlot.tsx"))
   assert.match(src, /applyStateFor\('abroad', job, job\.company\)/)
   assert.doesNotMatch(src, /href=["']#["']/)
   const button = strip(read("src/components/jobs/ApplyButton.tsx"))
-  assert.match(button, /state\.kind === 'external' && state\.href/)
+  assert.match(button, /state\.kind !== 'employer' && state\.kind !== 'external'/)
+  assert.match(button, /ApplicationModal/)
   assert.doesNotMatch(button, /href=["']#["']/)
   const builders = strip(read("src/lib/seo/jobPostingBuilders.ts"))
   assert.equal((builders.match(/isJobPostingRoute\(/g) ?? []).length, 3, "private / WFH / abroad builders gate on the route")

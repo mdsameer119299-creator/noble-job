@@ -31,7 +31,7 @@ export function JobCard({ job, onSave }: JobCardProps) {
   // job has no on-site apply: its card shows "View Details", where the honest link to the
   // source's own application page lives; an info-only record has no apply action at all.
   const apply = applyStateFor('private', job, job.company)
-  const canApply = isActiveStatus(job.jobStatus) && !isSample && apply.kind === 'employer' && isActionableJob(job, 'private')
+  const canApply = isActiveStatus(job.jobStatus) && !isSample && (apply.kind === 'employer' || apply.kind === 'external') && isActionableJob(job, 'private')
   // Where the card links (privateCardLink): an employer-owned genuine job → its internal detail page;
   // a live third-party (Himalayas) job → ONLY its own validated source URL in a new tab — it has no
   // detail page here, so an internal path would be a 404; with no valid URL it is not linked at all;
@@ -144,6 +144,8 @@ export function JobCard({ job, onSave }: JobCardProps) {
         open={applyOpen}
         onClose={() => setApplyOpen(false)}
         jobId={job.id}
+        source={job.source}
+        sourceUrl={job.applyUrl || job.apply_url}
         board="private"
         title={job.title}
         company={job.company}

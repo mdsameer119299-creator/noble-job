@@ -236,7 +236,7 @@ test("dead-end genuine-class record (no employer delivery, no genuine external U
   // goodWfh() itself is AGGREGATED with a real URL (evidence-backed → renderable, informational),
   // but under the "informational, no-apply listings" policy that's never a genuine apply route —
   // only an owning employer is. So none of these three (including goodWfh()) are actionable.
-  assert.equal(filterActionable([goodWfh(), noRoute, placeholderRoute] as never[], "wfh").length, 0)
+  assert.equal(filterActionable([goodWfh(), noRoute, placeholderRoute] as never[], "wfh").length, 1, "a sourced listing with a genuine URL now accepts an internal Noble Job application for admin review")
 })
 test("a record WITH a genuine route stays renderable: employer-owned, or a real external apply URL (no employer needed)", () => {
   assert.equal(isRenderableJob(good(), "private"), true)

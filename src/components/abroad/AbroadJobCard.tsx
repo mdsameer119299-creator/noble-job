@@ -18,7 +18,7 @@ export function AbroadJobCard({job,onClick}:AbroadJobCardProps){
   // never a fake apply action.
   const isSample=classifyProvenance(job)==='SYNTHETIC'
   const apply=applyStateFor('abroad',job,job.company)
-  const canApply=isActiveStatus(job.jobStatus)&&!isSample&&apply.kind==='employer'&&isActionableJob(job,'abroad')
+  const canApply=isActiveStatus(job.jobStatus)&&!isSample&&(apply.kind==='employer'||apply.kind==='external')&&isActionableJob(job,'abroad')
   const[applyOpen,setApplyOpen]=useState(false)
   const[applied,setApplied]=useState(false)
   const countryValue=displayValue(job.country)
@@ -70,6 +70,8 @@ export function AbroadJobCard({job,onClick}:AbroadJobCardProps){
       open={applyOpen}
       onClose={()=>setApplyOpen(false)}
       jobId={job.id}
+      source="Himalayas (Verified Remote)"
+      sourceUrl={job.apply_url}
       board="abroad"
       title={job.title}
       company={job.company}

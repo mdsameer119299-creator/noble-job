@@ -11,6 +11,8 @@ interface ApplicationModalProps {
   open: boolean
   onClose: () => void
   jobId: string
+  source?: string
+  sourceUrl?: string
   board?: 'private' | 'govt' | 'wfh' | 'abroad'
   title?: string
   company?: string
@@ -50,7 +52,7 @@ function resumeFileName(path?: string | null): string | null {
   return ext ? `resume.${ext}` : 'resume'
 }
 
-export function ApplicationModal({ open, onClose, jobId, board = 'private', title, company, location, salary, onApplied }: ApplicationModalProps) {
+export function ApplicationModal({ open, onClose, jobId, source, sourceUrl, board = 'private', title, company, location, salary, onApplied }: ApplicationModalProps) {
   const [auth, setAuth] = useState<Auth>('unknown')
   const [loading, setLoading] = useState(true)
   const [profile, setProfile] = useState<Profile>({})
@@ -147,7 +149,7 @@ export function ApplicationModal({ open, onClose, jobId, board = 'private', titl
       const res = await fetch('/api/applications', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ jobId, board, jobTitle: title, company, coverNote }),
+        body: JSON.stringify({ jobId, board, jobTitle: title, company, coverNote, source, sourceUrl }),
       })
       if (res.status === 401) {
         setAuth('guest')
@@ -208,7 +210,7 @@ export function ApplicationModal({ open, onClose, jobId, board = 'private', titl
             <div style={{ width: 60, height: 60, borderRadius: '50%', background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, margin: '0 auto 14px' }}>✅</div>
             <h3 style={{ fontFamily: 'Playfair Display,serif', fontWeight: 900, color: '#0d1f4e', fontSize: 19, marginBottom: 8 }}>Application submitted</h3>
             <p style={{ color: '#64748b', fontSize: 14, lineHeight: 1.6, maxWidth: 380, margin: '0 auto' }}>
-              Your application for <strong style={{ color: '#0d1f4e' }}>{title || 'this job'}</strong> {company ? <>was sent to <strong style={{ color: '#0d1f4e' }}>{company}</strong> through Noble Job.</> : 'was sent to the employer through Noble Job.'} Track its status from your dashboard.
+              Your application for <strong style={{ color: '#0d1f4e' }}>{title || 'this job'}</strong> has been submitted to Noble Job for admin review. It has not automatically been sent to the external employer. Track its status from your dashboard.
             </p>
           </div>
         ) : auth === 'guest' ? (
@@ -291,7 +293,7 @@ export function ApplicationModal({ open, onClose, jobId, board = 'private', titl
               />
             </section>
 
-            <p style={trustMsg}>🔒 {company ? `Your application is sent to ${company} through Noble Job.` : 'Your application is sent to the employer through Noble Job.'} We never charge candidates.</p>
+            <p style={trustMsg}>🔒 Your application is securely submitted to Noble Job for admin review. We never charge candidates.</p>
           </div>
         )}
       </div>

@@ -45,7 +45,7 @@ test("all three detail pages render the disabled 'sample' apply state for SYNTHE
 test("ApplyButton(sample): disabled control, plain 'no application can be submitted' note, and NO modal", () => {
   const src = read("src/components/jobs/ApplyButton.tsx")
   const start = src.indexOf("if (state.kind === 'sample')")
-  const sampleBranch = src.slice(start, src.indexOf("if (state.kind === 'external'", start))
+  const sampleBranch = src.slice(start, src.indexOf("if (state.kind !== 'employer'", start))
   assert.ok(sampleBranch.length > 50, "sample branch located")
   assert.match(sampleBranch, /disabled/)
   assert.match(sampleBranch, /state\.note/)

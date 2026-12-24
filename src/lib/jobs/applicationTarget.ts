@@ -28,7 +28,7 @@ export interface ApplicationTargetRow {
 }
 
 export type ApplicationTargetVerdict =
-  | { ok: true; employerId: string }
+  | { ok: true; employerId: string | null; external: boolean }
   | { ok: false; reason: ApplicationRefusalReason; status: 422; error: string }
 
 const refuse = (reason: ApplicationRefusalReason, error: string): ApplicationTargetVerdict => ({
@@ -47,15 +47,25 @@ export function applicationTargetVerdict(input: {
   sample: boolean
   /** The job's row in its own table, or null when it isn't there. */
   row: ApplicationTargetRow | null | undefined
+  externalSource?: boolean
+  jobId?: string
+  sourceUrl?: string
 }): ApplicationTargetVerdict {
   if (input.sample) return refuse("sample", "This is a sample listing and is not accepting applications.")
   if (input.board === "govt") {
     return refuse("no-onsite-flow", "Government jobs are applied for on the official recruiting website, not through Noble Job.")
+  }
+  if (input.externalSource) {
+    const url = (input.sourceUrl ?? "").trim()
+    if (!/^https:\/\//i.test(url) || !/^himalayas:/i.test(String(input.jobId ?? ""))) {
+      return refuse("unknown-job", "This external listing could not be verified. Please refresh and try again.")
+    }
+    return { ok: true, employerId: null, external: true }
   }
   if (!input.row) return refuse("unknown-job", NO_EMPLOYER_MESSAGE)
   const employerId = (input.row.employer_id ?? "").toString().trim()
   if (!employerId) return refuse("no-employer", NO_EMPLOYER_MESSAGE)
   const status = (input.row.status ?? "").toString().trim().toLowerCase()
   if (status && status !== "active") return refuse("closed", "This job is no longer accepting applications.")
-  return { ok: true, employerId }
+  return { ok: true, employerId, external: false }
 }
