@@ -13,7 +13,8 @@ const CATEGORY_RULES: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /warehouse|inventory|dispatch|loader|packing/, label: "Warehouse Staff" },
   { pattern: /logistics|supply chain|transport|fleet|shipping/, label: "Logistics / Delivery" },
   { pattern: /housekeep|maid|cleaning/, label: "Housekeeping" },
-  { pattern: /chef|cook|food service|restaurant/, label: "Cook" },
+  { pattern: /chef|cook/, label: "Cook" },
+  { pattern: /hospitality|hotel|restaurant|food service|tourism|travel/, label: "Hospitality / Food Services" },
   { pattern: /electrician/, label: "Electrician" },
   { pattern: /plumb/, label: "Plumber" },
   { pattern: /carpenter/, label: "Carpenter" },
@@ -50,7 +51,7 @@ export function mapCategory(categories?: string[]): string {
     .map(value => value.toLowerCase().replace(/[-_/]+/g, " "))
     .join(" ")
     .trim()
-  if (!combined) return "Operations"
+  if (!combined) return "Other / General"
 
   for (const rule of CATEGORY_RULES) {
     if (rule.pattern.test(combined)) return rule.label
