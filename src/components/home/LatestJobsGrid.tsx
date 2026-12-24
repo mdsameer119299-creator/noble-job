@@ -70,35 +70,24 @@ function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
       <div>
         {items.map((item, i) => {
           const content = (
-            style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              padding: '13px 6px', borderBottom: i < items.length - 1 ? '1px solid #f5f7ff' : 'none',
-              cursor: 'pointer', borderRadius: 10, textDecoration: 'none',
-            }}>
-            {/* Logo */}
-            {item.flag ? (
-              <div style={{ width: 44, height: 44, borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0, background: '#f8faff' }}>
-                {item.flag}
+            <>
+              {item.flag ? (
+                <div style={{ width: 44, height: 44, borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0, background: '#f8faff' }}>{item.flag}</div>
+              ) : (
+                <div style={{ width: 44, height: 44, borderRadius: 11, background: item.logoColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, color: '#fff', flexShrink: 0, letterSpacing: '.02em' }}>{item.logo}</div>
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#0d1f4e', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</div>
+                <div style={{ fontSize: 12.5, color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.company}</div>
+                <div style={{ marginTop: 3 }}>{item.meta}</div>
               </div>
-            ) : (
-              <div style={{ width: 44, height: 44, borderRadius: 11, background: item.logoColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, color: '#fff', flexShrink: 0, letterSpacing: '.02em' }}>
-                {item.logo}
-              </div>
-            )}
-
-            {/* Info */}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#0d1f4e', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</div>
-              <div style={{ fontSize: 12.5, color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.company}</div>
-              <div style={{ marginTop: 3 }}>{item.meta}</div>
-            </div>
-
-            {/* Govt badge */}
-            {item.isGovt && (
-              <span style={{ background: '#eff6ff', color: '#1847d4', fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 8, flexShrink: 0 }}>New</span>
-            )}
+              {item.isGovt && <span style={{ background: '#eff6ff', color: '#1847d4', fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 8, flexShrink: 0 }}>New</span>}
+            </>
           )
-          return item.external ? <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" style={{display:'flex',alignItems:'center',gap:12,padding:'13px 6px',borderBottom:i < items.length - 1 ? '1px solid #f5f7ff' : 'none',cursor:'pointer',borderRadius:10,textDecoration:'none'}}>{content}</a> : <Link key={item.href} href={item.href} style={{display:'flex',alignItems:'center',gap:12,padding:'13px 6px',borderBottom:i < items.length - 1 ? '1px solid #f5f7ff' : 'none',cursor:'pointer',borderRadius:10,textDecoration:'none'}}>{content}</Link>
+          const style = { display: 'flex', alignItems: 'center', gap: 12, padding: '13px 6px', borderBottom: i < items.length - 1 ? '1px solid #f5f7ff' : 'none', cursor: 'pointer', borderRadius: 10, textDecoration: 'none' as const }
+          return item.external
+            ? <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" style={style}>{content}</a>
+            : <Link key={item.href} href={item.href} style={style}>{content}</Link>
         })}
       </div>
 
