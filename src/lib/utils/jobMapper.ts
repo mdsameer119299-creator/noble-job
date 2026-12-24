@@ -8,7 +8,7 @@
 
 const CATEGORY_RULES: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /security guard|security officer/, label: "Security Guard" },
-  { pattern: /delivery boy|delivery rider|courier|last mile|\\bdelivery\\b/, label: "Delivery Boy" },
+  { pattern: /delivery boy|delivery rider|courier|last mile|\bdelivery\b/, label: "Delivery Boy" },
   { pattern: /driver|driving/, label: "Driver" },
   { pattern: /warehouse|inventory|dispatch|loader|packing/, label: "Warehouse Staff" },
   { pattern: /logistics|supply chain|transport|fleet|shipping/, label: "Logistics / Delivery" },
@@ -28,15 +28,15 @@ const CATEGORY_RULES: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /nurs|clinical|medical|pharma|pharmacy|dental|caregiver|healthcare|lab technician/, label: "Healthcare" },
   { pattern: /education|teach|teacher|tutor|training|academic|school|university|instructor/, label: "Teaching / Education" },
   { pattern: /legal|lawyer|attorney|compliance|paralegal|regulatory/, label: "Legal / Compliance" },
-  { pattern: /human resources|\\bhr\\b|recruit|people|talent/, label: "HR / Recruitment" },
+  { pattern: /human resources|\bhr\b|recruit|people|talent/, label: "HR / Recruitment" },
   { pattern: /finance|account|banking|bookkeep|audit|taxation/, label: "Finance / Accounts" },
   { pattern: /admin|administration|office|clerical|secretary|back office/, label: "Operations" },
   { pattern: /customer support|customer service|customer success|helpdesk/, label: "Customer Support" },
-  { pattern: /sales|business development|\\bbiz ?dev\\b/, label: "Sales / Marketing" },
+  { pattern: /sales|business development|\bbiz ?dev\b/, label: "Sales / Marketing" },
   { pattern: /market|growth|seo|brand|public relations/, label: "Sales / Marketing" },
   { pattern: /design|ux|ui|graphic|creative|illustrat|animation/, label: "Design / Creative" },
   { pattern: /content|writ|copy|editor|journal|translation/, label: "Content Writing" },
-  { pattern: /data|analyst|machine learning|\\bml\\b|\\bai\\b|research/, label: "Data / Analytics" },
+  { pattern: /data|analyst|machine learning|\bml\b|\bai\b|research/, label: "Data / Analytics" },
   { pattern: /product management|product manager/, label: "Product Management" },
   { pattern: /devops|infra|cloud|sre|platform|site reliability/, label: "DevOps / Cloud" },
   { pattern: /security|cyber/, label: "Cybersecurity" },
@@ -55,7 +55,7 @@ export function mapCategory(categories?: string[]): string {
   for (const rule of CATEGORY_RULES) {
     if (rule.pattern.test(combined)) return rule.label
   }
-  return "Other / General"
+  return "Operations"
 }
 
 export function mapSeniority(seniority?: string[]): string {
