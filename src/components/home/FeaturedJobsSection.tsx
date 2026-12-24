@@ -11,7 +11,7 @@ const BADGE_STYLE: Record<FeaturedBadgeKind, { background: string; color: string
   official: { background: '#ecfdf5', color: '#047857' },
 }
 
-const BOARD_LABEL: Record<FeaturedJobCard['board'], string> = { private: 'Private', wfh: 'Work From Home', abroad: 'Abroad' }
+const BOARD_LABEL: Record<FeaturedJobCard['board'], string> = { private: 'Private', wfh: 'Work From Home', abroad: 'Abroad' }\n\n// External sources can return long country-by-country eligibility lists. Keep homepage cards\n// scannable; the full eligibility/location remains available on the job's source/detail page.\nfunction compactLocation(value: string): string {\n  const parts = value.split(/\\s*\\/\\s*/).map(part => part.trim()).filter(Boolean)\n  return parts.length > 3 ? 'Multiple countries' : value\n}
 
 /**
  * Genuine, open jobs only (never synthetic / unclassified demo content), balanced across the
@@ -47,7 +47,7 @@ export async function FeaturedJobsSection() {
           View All Jobs →
         </Link>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16, alignItems: 'start' }}>
         {cards.map(({ job, link, badge }) => {
           const cardStyle = {
             display: 'block', background: '#fff', border: '1.5px solid #e2e8f0', borderRadius: 16,
@@ -70,7 +70,7 @@ export async function FeaturedJobsSection() {
                 )}
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                <span style={{ background: '#f0f4ff', color: '#374151', padding: '4px 10px', borderRadius: 20, fontSize: 11.5, fontWeight: 600 }}>📍 {job.location}</span>
+                <span style={{ background: '#f0f4ff', color: '#374151', padding: '4px 10px', borderRadius: 20, fontSize: 11.5, fontWeight: 600, maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📍 {compactLocation(job.location)}</span>
                 {job.salary && <span style={{ background: '#f0f4ff', color: '#374151', padding: '4px 10px', borderRadius: 20, fontSize: 11.5, fontWeight: 600 }}>💰 {job.salary}</span>}
                 <span style={{ background: '#fef3c7', color: '#92400e', padding: '4px 10px', borderRadius: 20, fontSize: 11.5, fontWeight: 700 }}>{BOARD_LABEL[job.board]}</span>
               </div>
