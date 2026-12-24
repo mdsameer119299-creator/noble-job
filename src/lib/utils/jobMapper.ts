@@ -22,6 +22,8 @@ const CATEGORY_RULES: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /mechanic|maintenance technician/, label: "Mechanic" },
   { pattern: /factory worker|factory|production|manufactur|assembly|industrial/, label: "Factory Worker" },
   { pattern: /helper|general labour|laborer|labourer/, label: "Helper" },
+  { pattern: /office boy|office assistant|office attendant/, label: "Office Boy" },
+  { pattern: /shop assistant|store associate/, label: "Shop Assistant" },
   { pattern: /reception|front desk/, label: "Receptionist" },
   { pattern: /telecaller|call cent|contact cent/, label: "Telecaller" },
   { pattern: /cashier/, label: "Cashier" },
