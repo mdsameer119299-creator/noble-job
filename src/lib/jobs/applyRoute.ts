@@ -5,8 +5,8 @@
  * - Private / WFH / Abroad: applications are completed inside Noble Job and held
  *   for admin review before any employer can see the candidate or resume.
  * - Government: the candidate is sent to the official government application site.
- * - Sourced external vacancies are informational until their employer joins/posts
- *   the vacancy on Noble Job; they never receive an external candidate application.
+ * - Sourced external vacancies can be submitted through Noble Job and are held for admin review;
+ *   they are not represented as delivered to the external employer.
  */
 import { classifyProvenance, hasRealApplyUrl, isGenericGovPortalUrl, isGenuine, isOpen, type Classifiable } from "./provenance"
 import { govtClassifiable } from "./govtProvenance"
@@ -35,7 +35,10 @@ export function externalApplyUrl(rec: Classifiable): string {
 /** Private / WFH / Abroad: only an actual Noble Job employer posting can accept applications. */
 export function applyRouteFor(_board: ApplyBoard, rec: Classifiable): ApplyRoute {
   if (!isGenuine(rec)) return "none"
-  return classifyProvenance(rec) === "EMPLOYER" ? "employer" : "none"
+  const provenance = classifyProvenance(rec)
+  if (provenance === "EMPLOYER") return "employer"
+  if ((provenance === "AGGREGATED" || provenance === "CURATED") && hasRealApplyUrl(applyUrlOf(rec))) return "external"
+  return "none"
 }
 
 /** Government jobs are the only candidate flow that leaves Noble Job to apply. */
@@ -51,9 +54,8 @@ export function isGenuineApplyRoute(route: ApplyRoute): boolean {
 
 /**
  * Does this record qualify for JobPosting on this board? Under the current policy
- * `applyRouteFor` never returns "external" for private / WFH / abroad (a sourced /
- * aggregated listing is informational until its employer posts it on Noble Job), so
- * the only genuine route left is an employer-delivered Noble Job application.
+ * External sourced listings are accepted into Noble Job for admin review, but are
+ * not direct employer-delivered applications and are not eligible for JobPosting directApply.
  */
 export function isJobPostingRoute(board: ApplyBoard, rec: Classifiable, route: ApplyRoute = applyRouteFor(board, rec)): boolean {
   return route === "employer"
@@ -96,13 +98,16 @@ export const SAMPLE_APPLY_NOTE =
   "This is a sample listing shown for reference. The role and company are illustrative, not a confirmed vacancy, and no application can be submitted."
 export const CLOSED_APPLY_NOTE = "This job is closed and is no longer accepting applications."
 export const LISTING_ONLY_NOTE =
-  "This opportunity is informational until the employer posts it on Noble Job. Candidate applications and resumes are never sent to an external website."
+  "This listing does not currently accept applications through Noble Job."
 
 export function applyStateFor(board: ApplyBoard, rec: Classifiable, company?: string): ApplyState {
   const p = classifyProvenance(rec)
   if (p === "SYNTHETIC") return { kind: "sample", route: "none", cta: null, note: SAMPLE_APPLY_NOTE, directApply: false }
   const route = applyRouteFor(board, rec)
   if (route !== "none" && !isOpen(rec)) return { kind: "closed", route, cta: null, note: CLOSED_APPLY_NOTE, directApply: false }
+  if (route === "external") {
+    return { kind: "external", route, cta: "Apply Now →", note: "Submit your application and resume securely through Noble Job. It will be held for admin review; it is not automatically sent to the external employer.", directApply: false }
+  }
   if (route === "employer") {
     const to = (company ?? "").trim()
     return {
