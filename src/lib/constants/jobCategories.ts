@@ -38,6 +38,8 @@ export const JOB_CATEGORIES = [
   'Healthcare',
   'Retail / Sales',
   'Consulting',
+  'Hospitality / Food Services',
+  'Other / General',
   'Legal / Compliance',
   'Driver',
   'Delivery Boy',
