@@ -8,8 +8,8 @@
 
 const CATEGORY_RULES: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /security guard|security officer/, label: "Security Guard" },
+  { pattern: /delivery boy|delivery rider|courier|last mile|\\bdelivery\\b/, label: "Delivery Boy" },
   { pattern: /driver|driving/, label: "Driver" },
-  { pattern: /delivery boy|delivery rider|courier|last mile/, label: "Delivery Boy" },
   { pattern: /warehouse|inventory|dispatch|loader|packing/, label: "Warehouse Staff" },
   { pattern: /logistics|supply chain|transport|fleet|shipping/, label: "Logistics / Delivery" },
   { pattern: /housekeep|maid|cleaning/, label: "Housekeeping" },
