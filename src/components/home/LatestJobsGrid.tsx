@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { getLatestJobCards, type FeaturedJobCard } from '@/lib/services/featuredJobs'
 import { getGovtJobs } from '@/lib/services/govtJobService'
 import { filterActionable, isRealDisplayValue } from '@/lib/jobs/renderable'
+import { featuredCardLink } from '@/lib/jobs/featuredCardLink'
 
 const CheckIcon = () => (
   <svg fill="currentColor" viewBox="0 0 24 24" width={16} height={16} style={{ color: '#15803d' }}>
@@ -21,6 +22,7 @@ interface LjItem {
   isGovt?: boolean
   flag?: string
   href: string
+  external?: boolean
 }
 
 function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
@@ -66,8 +68,8 @@ function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
         </p>
       )}
       <div>
-        {items.map((item, i) => (
-          <Link key={item.href} href={item.href}
+        {items.map((item, i) => {
+          const content = (
             style={{
               display: 'flex', alignItems: 'center', gap: 12,
               padding: '13px 6px', borderBottom: i < items.length - 1 ? '1px solid #f5f7ff' : 'none',
@@ -95,8 +97,9 @@ function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
             {item.isGovt && (
               <span style={{ background: '#eff6ff', color: '#1847d4', fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 8, flexShrink: 0 }}>New</span>
             )}
-          </Link>
-        ))}
+          )
+          return item.external ? <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" style={{display:'flex',alignItems:'center',gap:12,padding:'13px 6px',borderBottom:i < items.length - 1 ? '1px solid #f5f7ff' : 'none',cursor:'pointer',borderRadius:10,textDecoration:'none'}}>{content}</a> : <Link key={item.href} href={item.href} style={{display:'flex',alignItems:'center',gap:12,padding:'13px 6px',borderBottom:i < items.length - 1 ? '1px solid #f5f7ff' : 'none',cursor:'pointer',borderRadius:10,textDecoration:'none'}}>{content}</Link>
+        })}
       </div>
 
       {/* View More link */}
@@ -114,7 +117,8 @@ const initials = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ]/g, '').trim(
 /** A real, actionable job → a grid item. Only real values are rendered (no "Competitive"/"India" filler). */
 function toItem(j: FeaturedJobCard, badge?: string): LjItem {
   return {
-    href: j.board === 'private' ? `/jobs/private/${j.id}` : j.board === 'wfh' ? `/jobs/wfh/${j.id}` : `/jobs/abroad/${j.id}`,
+    href: featuredCardLink(j)?.href || (j.board === 'private' ? '/jobs/private' : j.board === 'wfh' ? '/jobs/wfh' : '/jobs/abroad'),
+    external: featuredCardLink(j)?.external,
     logo: initials(j.company, 3),
     logoColor: j.color || '#1847d4',
     title: j.title,
