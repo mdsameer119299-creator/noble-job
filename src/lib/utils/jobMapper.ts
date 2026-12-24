@@ -1,28 +1,45 @@
 /**
- * jobMapper.ts — Himalayas API response → Noble Job job shape
+ * jobMapper.ts — source job taxonomy → Noble Job category labels.
  *
- * Ported from _mapCategory(), _mapSeniority(), _colorForCompany()
- * in the original js-live-jobs script. Now runs server-side.
- *
- * Used in: himalayasService.ts to normalise API responses.
+ * Consider every category supplied by the source (not just the first one),
+ * and map common non-IT occupations explicitly so service, operations,
+ * logistics and professional roles are not silently labelled as IT.
  */
 
+const CATEGORY_RULES: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /driver|driving|delivery|courier|transport|fleet|logistics|supply chain|warehouse|shipping/, label: "Logistics / Transportation" },
+  { pattern: /manufactur|production|factory|assembly|quality control|maintenance|industrial|technician|mechanic/, label: "Manufacturing / Operations" },
+  { pattern: /hospitality|hotel|restaurant|food service|chef|cook|housekeep|tourism|travel/, label: "Hospitality / Food Services" },
+  { pattern: /health|medical|nurs|clinical|pharma|pharmacy|dental|caregiver|healthcare/, label: "Healthcare / Medical" },
+  { pattern: /education|teach|teacher|tutor|training|academic|school|university|instructor/, label: "Education / Training" },
+  { pattern: /legal|lawyer|attorney|compliance|paralegal|regulatory/, label: "Legal / Compliance" },
+  { pattern: /human resources|\bhr\b|recruit|people|talent/, label: "HR / Recruitment" },
+  { pattern: /finance|account|banking|bookkeep|audit|taxation/, label: "Finance / Accounts" },
+  { pattern: /admin|administration|office|clerical|secretary|reception|back office/, label: "Admin / Office Support" },
+  { pattern: /customer support|customer service|customer success|call cent|helpdesk|contact cent/, label: "Customer Support" },
+  { pattern: /sales|business development|\bbiz ?dev\b|retail|merchandis|cashier|store associate/, label: "Sales / Retail" },
+  { pattern: /market|growth|seo|brand|public relations|\bpr\b/, label: "Sales / Marketing" },
+  { pattern: /design|ux|ui|graphic|creative|illustrat|animation/, label: "Design / Creative" },
+  { pattern: /content|writ|copy|editor|journal|translation/, label: "Content / Communications" },
+  { pattern: /data|analyst|machine learning|\bml\b|\bai\b|research/, label: "Data / Analytics" },
+  { pattern: /product management|product manager/, label: "Product Management" },
+  { pattern: /devops|infra|cloud|sre|platform|site reliability/, label: "DevOps / Cloud" },
+  { pattern: /security|cyber/, label: "Cybersecurity" },
+  { pattern: /engineer|developer|software|programming|it |information technology/, label: "IT / Software" },
+]
+
 export function mapCategory(categories?: string[]): string {
-  if (!categories?.length) return "IT / Software"
-  const c = categories[0].toLowerCase().replace(/-/g, " ")
-  if (c.match(/engineer|developer|software|programming/)) return "IT / Software"
-  if (c.match(/design|ux|ui|graphic/))                    return "Design / Creative"
-  if (c.match(/market|growth|seo|brand/))                 return "Sales / Marketing"
-  if (c.match(/data|analyst|machine|ml|ai/))              return "Data / Analytics"
-  if (c.match(/product/))                                  return "Product Management"
-  if (c.match(/support|success|customer/))                 return "Customer Support"
-  if (c.match(/finance|account|banking/))                  return "Finance / Accounts"
-  if (c.match(/hr|recruit|people|talent/))                 return "HR / Recruitment"
-  if (c.match(/sales|business|biz ?dev/))                  return "Sales / Marketing"
-  if (c.match(/content|writ|copy|editor/))                 return "Content Writing"
-  if (c.match(/devops|infra|cloud|sre|platform/))          return "DevOps / Cloud"
-  if (c.match(/security|cyber/))                           return "Cybersecurity"
-  return "IT / Software"
+  const combined = (categories ?? [])
+    .filter((value): value is string => typeof value === "string")
+    .map(value => value.toLowerCase().replace(/[-_/]+/g, " "))
+    .join(" ")
+    .trim()
+  if (!combined) return "Other / General"
+
+  for (const rule of CATEGORY_RULES) {
+    if (rule.pattern.test(combined)) return rule.label
+  }
+  return "Other / General"
 }
 
 export function mapSeniority(seniority?: string[]): string {
