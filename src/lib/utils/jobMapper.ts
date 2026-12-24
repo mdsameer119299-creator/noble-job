@@ -58,7 +58,7 @@ export function mapCategory(categories?: string[]): string {
   for (const rule of CATEGORY_RULES) {
     if (rule.pattern.test(combined)) return rule.label
   }
-  return "Operations"
+  return "Other / General"
 }
 
 export function mapSeniority(seniority?: string[]): string {
