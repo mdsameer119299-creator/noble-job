@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { getLatestJobCards, type FeaturedJobCard } from '@/lib/services/featuredJobs'
 import { getGovtJobs } from '@/lib/services/govtJobService'
 import { filterActionable, isRealDisplayValue } from '@/lib/jobs/renderable'
+import { featuredCardLink } from '@/lib/jobs/featuredCardLink'
 
 const CheckIcon = () => (
   <svg fill="currentColor" viewBox="0 0 24 24" width={16} height={16} style={{ color: '#15803d' }}>
@@ -20,6 +21,8 @@ interface LjItem {
   meta: string | React.ReactNode
   isGovt?: boolean
   flag?: string
+  href: string
+  external?: boolean
 }
 
 function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
@@ -65,37 +68,27 @@ function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
         </p>
       )}
       <div>
-        {items.map((item, i) => (
-          <Link key={i} href={viewHref}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 12,
-              padding: '13px 6px', borderBottom: i < items.length - 1 ? '1px solid #f5f7ff' : 'none',
-              cursor: 'pointer', borderRadius: 10, textDecoration: 'none',
-            }}>
-            {/* Logo */}
-            {item.flag ? (
-              <div style={{ width: 44, height: 44, borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0, background: '#f8faff' }}>
-                {item.flag}
+        {items.map((item, i) => {
+          const content = (
+            <>
+              {item.flag ? (
+                <div style={{ width: 44, height: 44, borderRadius: 11, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 24, flexShrink: 0, background: '#f8faff' }}>{item.flag}</div>
+              ) : (
+                <div style={{ width: 44, height: 44, borderRadius: 11, background: item.logoColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, color: '#fff', flexShrink: 0, letterSpacing: '.02em' }}>{item.logo}</div>
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#0d1f4e', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</div>
+                <div style={{ fontSize: 12.5, color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.company}</div>
+                <div style={{ marginTop: 3 }}>{item.meta}</div>
               </div>
-            ) : (
-              <div style={{ width: 44, height: 44, borderRadius: 11, background: item.logoColor, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13, color: '#fff', flexShrink: 0, letterSpacing: '.02em' }}>
-                {item.logo}
-              </div>
-            )}
-
-            {/* Info */}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 700, color: '#0d1f4e', marginBottom: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.title}</div>
-              <div style={{ fontSize: 12.5, color: '#6b7280', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.company}</div>
-              <div style={{ marginTop: 3 }}>{item.meta}</div>
-            </div>
-
-            {/* Govt badge */}
-            {item.isGovt && (
-              <span style={{ background: '#eff6ff', color: '#1847d4', fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 8, flexShrink: 0 }}>New</span>
-            )}
-          </Link>
-        ))}
+              {item.isGovt && <span style={{ background: '#eff6ff', color: '#1847d4', fontSize: 11, fontWeight: 800, padding: '3px 9px', borderRadius: 8, flexShrink: 0 }}>New</span>}
+            </>
+          )
+          const style = { display: 'flex', alignItems: 'center', gap: 12, padding: '13px 6px', borderBottom: i < items.length - 1 ? '1px solid #f5f7ff' : 'none', cursor: 'pointer', borderRadius: 10, textDecoration: 'none' as const }
+          return item.external
+            ? <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" style={style}>{content}</a>
+            : <Link key={item.href} href={item.href} style={style}>{content}</Link>
+        })}
       </div>
 
       {/* View More link */}
@@ -111,8 +104,13 @@ function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
 const initials = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, n).toUpperCase()
 
 /** A real, actionable job → a grid item. Only real values are rendered (no "Competitive"/"India" filler). */
-function toItem(j: FeaturedJobCard, badge?: string): LjItem {
+function toItem(j: FeaturedJobCard, badge?: string): LjItem | null {
+  const destination = featuredCardLink(j)
+  // Never render a vacancy card with a guessed/fallback destination.
+  if (!destination) return null
   return {
+    href: destination.href,
+    external: destination.external,
     logo: initials(j.company, 3),
     logoColor: j.color || '#1847d4',
     title: j.title,
@@ -135,15 +133,18 @@ export async function LatestJobsGrid() {
   // ApplyButton on the board's own listing/detail page for the real CTA).
   // Government items keep their own, stricter current-notification gate below.
   const [privateCards, wfhCards, abroadCards, govtPool] = await Promise.all([
-    getLatestJobCards('private', 4),
-    getLatestJobCards('wfh', 4),
-    getLatestJobCards('abroad', 4),
+    getLatestJobCards('private', 8),
+    getLatestJobCards('wfh', 8),
+    getLatestJobCards('abroad', 8),
     getGovtJobs('latest').catch(() => []),
   ])
-  const privateJobs: LjItem[] = privateCards.map(j => toItem(j))
-  const wfhJobs: LjItem[] = wfhCards.map(j => toItem(j, 'WFH'))
-  const abroadJobs: LjItem[] = abroadCards.map(j => toItem(j))
-  const govtJobs: LjItem[] = filterActionable(govtPool, 'govt').slice(0, 4).map(j => ({
+  const linkableItems = (cards: FeaturedJobCard[], badge?: string): LjItem[] =>
+    cards.map(j => toItem(j, badge)).filter((item): item is LjItem => item !== null)
+  const privateJobs = linkableItems(privateCards)
+  const wfhJobs = linkableItems(wfhCards, 'WFH')
+  const abroadJobs = linkableItems(abroadCards)
+  const govtJobs: LjItem[] = filterActionable(govtPool, 'govt').slice(0, 8).map(j => ({
+    href: `/jobs/govt/${j.slug || j.id}`,
     logo: initials(String(j.short || j.org || ''), 4),
     logoColor: j.color || '#1e3a8a',
     title: j.title,

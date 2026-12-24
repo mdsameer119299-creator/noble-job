@@ -1,28 +1,64 @@
 /**
- * jobMapper.ts — Himalayas API response → Noble Job job shape
+ * jobMapper.ts — source job taxonomy → Noble Job category labels.
  *
- * Ported from _mapCategory(), _mapSeniority(), _colorForCompany()
- * in the original js-live-jobs script. Now runs server-side.
- *
- * Used in: himalayasService.ts to normalise API responses.
+ * Consider every category supplied by the source (not just the first one),
+ * and map common non-IT occupations explicitly so service, operations,
+ * logistics and professional roles are not silently labelled as IT.
  */
 
+const CATEGORY_RULES: Array<{ pattern: RegExp; label: string }> = [
+  { pattern: /security guard|security officer/, label: "Security Guard" },
+  { pattern: /delivery boy|delivery rider|courier|last mile|\bdelivery\b/, label: "Delivery Boy" },
+  { pattern: /driver|driving/, label: "Driver" },
+  { pattern: /warehouse|inventory|dispatch|loader|packing/, label: "Warehouse Staff" },
+  { pattern: /logistics|supply chain|transport|fleet|shipping/, label: "Logistics / Delivery" },
+  { pattern: /housekeep|maid|cleaning/, label: "Housekeeping" },
+  { pattern: /chef|cook/, label: "Cook" },
+  { pattern: /hospitality|hotel|restaurant|food service|tourism|travel/, label: "Hospitality / Food Services" },
+  { pattern: /electrician/, label: "Electrician" },
+  { pattern: /plumb/, label: "Plumber" },
+  { pattern: /carpenter/, label: "Carpenter" },
+  { pattern: /welder/, label: "Welder" },
+  { pattern: /mechanic|maintenance technician/, label: "Mechanic" },
+  { pattern: /factory worker|factory|production|manufactur|assembly|industrial/, label: "Factory Worker" },
+  { pattern: /helper|general labour|laborer|labourer/, label: "Helper" },
+  { pattern: /office boy|office assistant|office attendant/, label: "Office Boy" },
+  { pattern: /shop assistant|store associate/, label: "Shop Assistant" },
+  { pattern: /reception|front desk/, label: "Receptionist" },
+  { pattern: /telecaller|call cent|contact cent/, label: "Telecaller" },
+  { pattern: /cashier/, label: "Cashier" },
+  { pattern: /retail|shop assistant|store associate|merchandis/, label: "Retail / Sales" },
+  { pattern: /nurs|clinical|medical|pharma|pharmacy|dental|caregiver|healthcare|lab technician/, label: "Healthcare" },
+  { pattern: /education|teach|teacher|tutor|training|academic|school|university|instructor/, label: "Teaching / Education" },
+  { pattern: /legal|lawyer|attorney|compliance|paralegal|regulatory/, label: "Legal / Compliance" },
+  { pattern: /human resources|\bhr\b|recruit|people|talent/, label: "HR / Recruitment" },
+  { pattern: /finance|account|banking|bookkeep|audit|taxation/, label: "Finance / Accounts" },
+  { pattern: /admin|administration|office|clerical|secretary|back office/, label: "Operations" },
+  { pattern: /customer support|customer service|customer success|helpdesk/, label: "Customer Support" },
+  { pattern: /sales|business development|\bbiz ?dev\b/, label: "Sales / Marketing" },
+  { pattern: /market|growth|seo|brand|public relations/, label: "Sales / Marketing" },
+  { pattern: /design|ux|ui|graphic|creative|illustrat|animation/, label: "Design / Creative" },
+  { pattern: /content|writ|copy|editor|journal|translation/, label: "Content Writing" },
+  { pattern: /data|analyst|machine learning|\bml\b|\bai\b|research/, label: "Data / Analytics" },
+  { pattern: /product management|product manager/, label: "Product Management" },
+  { pattern: /devops|infra|cloud|sre|platform|site reliability/, label: "DevOps / Cloud" },
+  { pattern: /security|cyber/, label: "Cybersecurity" },
+  { pattern: /engineer|developer|software|programming|information technology/, label: "IT / Software" },
+  { pattern: /consult/, label: "Consulting" },
+]
+
 export function mapCategory(categories?: string[]): string {
-  if (!categories?.length) return "IT / Software"
-  const c = categories[0].toLowerCase().replace(/-/g, " ")
-  if (c.match(/engineer|developer|software|programming/)) return "IT / Software"
-  if (c.match(/design|ux|ui|graphic/))                    return "Design / Creative"
-  if (c.match(/market|growth|seo|brand/))                 return "Sales / Marketing"
-  if (c.match(/data|analyst|machine|ml|ai/))              return "Data / Analytics"
-  if (c.match(/product/))                                  return "Product Management"
-  if (c.match(/support|success|customer/))                 return "Customer Support"
-  if (c.match(/finance|account|banking/))                  return "Finance / Accounts"
-  if (c.match(/hr|recruit|people|talent/))                 return "HR / Recruitment"
-  if (c.match(/sales|business|biz ?dev/))                  return "Sales / Marketing"
-  if (c.match(/content|writ|copy|editor/))                 return "Content Writing"
-  if (c.match(/devops|infra|cloud|sre|platform/))          return "DevOps / Cloud"
-  if (c.match(/security|cyber/))                           return "Cybersecurity"
-  return "IT / Software"
+  const combined = (categories ?? [])
+    .filter((value): value is string => typeof value === "string")
+    .map(value => value.toLowerCase().replace(/[-_/]+/g, " "))
+    .join(" ")
+    .trim()
+  if (!combined) return "Other / General"
+
+  for (const rule of CATEGORY_RULES) {
+    if (rule.pattern.test(combined)) return rule.label
+  }
+  return "Other / General"
 }
 
 export function mapSeniority(seniority?: string[]): string {
