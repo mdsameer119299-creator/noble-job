@@ -6,7 +6,7 @@ const cases: Array<[string[], string]> = [
   [["delivery-driver"], "Delivery Boy"],
   [["warehouse", "operations"], "Warehouse Staff"],
   [["manufacturing"], "Factory Worker"],
-  [["hospitality"], "Operations"],
+  [["hospitality"], "Hospitality / Food Services"],
   [["nursing"], "Healthcare"],
   [["education"], "Teaching / Education"],
   [["legal"], "Legal / Compliance"],
@@ -14,8 +14,8 @@ const cases: Array<[string[], string]> = [
   [["customer-support"], "Customer Support"],
   [["retail"], "Retail / Sales"],
   [["software-engineering"], "IT / Software"],
-  [["unknown-category"], "Operations"],
-  [[], "Operations"],
+  [["unknown-category"], "Other / General"],
+  [[], "Other / General"],
 ]
 for (const [input, expected] of cases) {
   assert.equal(mapCategory(input), expected, `mapCategory(${JSON.stringify(input)})`)
