@@ -81,7 +81,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const verdict = applicationTargetVerdict({ board: d.board, sample: false, row })
+  const externalSource = !isUuid && d.jobId.startsWith('himalayas:') && /himalayas/i.test(d.source || '') && Boolean(d.sourceUrl && /^https:\/\//i.test(d.sourceUrl))
+  const verdict = applicationTargetVerdict({ board: d.board, sample: false, row, externalSource, jobId: d.jobId, sourceUrl: d.sourceUrl })
   if (!verdict.ok) return NextResponse.json({ error: verdict.error, reason: verdict.reason }, { status: verdict.status })
   const employerId = verdict.employerId
 
@@ -117,6 +118,9 @@ export async function POST(req: NextRequest) {
     board: d.board,
     coverNote: d.coverNote || null,
     managedBy: "noble_job_admin_review",
+    source: d.source || null,
+    sourceUrl: externalSource ? d.sourceUrl : null,
+    applicationRoute: externalSource ? "external_source_admin_review" : "employer_posted",
   }
 
   const { error } = await sb.from("applications").insert({
