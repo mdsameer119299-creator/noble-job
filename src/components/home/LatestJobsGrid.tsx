@@ -20,6 +20,7 @@ interface LjItem {
   meta: string | React.ReactNode
   isGovt?: boolean
   flag?: string
+  href: string
 }
 
 function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
@@ -66,7 +67,7 @@ function LjCol({ icon, iconBg, iconColor, title, count, viewHref, items }: {
       )}
       <div>
         {items.map((item, i) => (
-          <Link key={i} href={viewHref}
+          <Link key={item.href} href={item.href}
             style={{
               display: 'flex', alignItems: 'center', gap: 12,
               padding: '13px 6px', borderBottom: i < items.length - 1 ? '1px solid #f5f7ff' : 'none',
@@ -113,6 +114,7 @@ const initials = (v: string, n: number) => v.replace(/[^A-Za-z0-9 ]/g, '').trim(
 /** A real, actionable job → a grid item. Only real values are rendered (no "Competitive"/"India" filler). */
 function toItem(j: FeaturedJobCard, badge?: string): LjItem {
   return {
+    href: j.board === 'private' ? `/jobs/private/${j.id}` : j.board === 'wfh' ? `/jobs/wfh/${j.id}` : `/jobs/abroad/${j.id}`,
     logo: initials(j.company, 3),
     logoColor: j.color || '#1847d4',
     title: j.title,
@@ -135,15 +137,16 @@ export async function LatestJobsGrid() {
   // ApplyButton on the board's own listing/detail page for the real CTA).
   // Government items keep their own, stricter current-notification gate below.
   const [privateCards, wfhCards, abroadCards, govtPool] = await Promise.all([
-    getLatestJobCards('private', 4),
-    getLatestJobCards('wfh', 4),
-    getLatestJobCards('abroad', 4),
+    getLatestJobCards('private', 8),
+    getLatestJobCards('wfh', 8),
+    getLatestJobCards('abroad', 8),
     getGovtJobs('latest').catch(() => []),
   ])
   const privateJobs: LjItem[] = privateCards.map(j => toItem(j))
   const wfhJobs: LjItem[] = wfhCards.map(j => toItem(j, 'WFH'))
   const abroadJobs: LjItem[] = abroadCards.map(j => toItem(j))
-  const govtJobs: LjItem[] = filterActionable(govtPool, 'govt').slice(0, 4).map(j => ({
+  const govtJobs: LjItem[] = filterActionable(govtPool, 'govt').slice(0, 8).map(j => ({
+    href: `/jobs/govt/${j.slug || j.id}`,
     logo: initials(String(j.short || j.org || ''), 4),
     logoColor: j.color || '#1e3a8a',
     title: j.title,
